@@ -190,10 +190,12 @@ def build_pool_matrix(
     enemy_names = [str(enemy) for enemy in enemy_frequencies["champion_j"].tolist()]
     champion_index = {champion: index for index, champion in enumerate(champion_names)}
     enemy_frequencies_array = enemy_frequencies["freq_j"].to_numpy(dtype=float)
-    champion_values = np.full((len(champion_names), len(enemy_names)), np.nan, dtype=float)
+    # Fixed-universe neutral imputation; self cells remain unavailable.
+    champion_values = np.full((len(champion_names), len(enemy_names)), 0.5, dtype=float)
     for c_index, champion in enumerate(champion_names):
         for e_index, enemy in enumerate(enemy_names):
             if champion == enemy:
+                champion_values[c_index, e_index] = np.nan
                 continue
             value = matchup_lookup.get((champion, enemy))
             if value is not None:
@@ -210,7 +212,7 @@ def build_pool_matrix(
         selected = champion_values[indices, :]
         usable = np.any(~np.isnan(selected), axis=0)
         values = np.max(np.where(np.isnan(selected), -np.inf, selected), axis=0)
-        values[~usable] = np.nan
+        values[~usable] = 0.5
         pool_values[index] = values
         usable_weight_sums[index] = float(enemy_frequencies_array[usable].sum())
     return PoolMatrix(
@@ -227,10 +229,8 @@ def build_pool_matrix(
 
 def score_pool_matrix(pool_matrix: PoolMatrix, enemy_frequencies: np.ndarray | None = None) -> np.ndarray:
     frequencies = pool_matrix.enemy_frequencies if enemy_frequencies is None else enemy_frequencies
-    usable = ~np.isnan(pool_matrix.pool_values)
-    weighted_values = np.nan_to_num(pool_matrix.pool_values, nan=0.0) @ frequencies
-    usable_weights = usable.astype(float) @ frequencies
-    return weighted_values / usable_weights
+    weighted_values = pool_matrix.pool_values @ frequencies
+    return weighted_values / frequencies.sum()
 
 
 def top_pool_frame_from_scores(
