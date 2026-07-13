@@ -7,3 +7,10 @@ node_modules/
 .open-next/
 dist/
 .playwright-cli/
+.venv/
+venv/
+.coverage
+htmlcov/
+outputs/*.csv
+outputs/*.png
+output/playwright/

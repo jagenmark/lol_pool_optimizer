@@ -1,6 +1,44 @@
 # League of Legends Champion Pool Optimizer
 
-This project now supports patch-based loading for the single-patch optimizer workflow.
+The production optimizer uses robust aggregate-data v2 semantics: empirical Bayes (EB), one fixed
+enemy universe for every pool, explicit missing-data handling, selected-policy coverage,
+fixed-policy future-patch validation, epsilon-optimal tiers, and selection-bias tipping points.
+
+> **Interpretation warning:** aggregate matchup data cannot causally separate champion strength from
+> player proficiency, one-trick concentration, pick order, or hidden draft context. This is a
+> robustness and sensitivity upgrade, not a causal correction for specialization or selection.
+
+## Robust v2 quick start
+
+```powershell
+python src/main.py --patch 16.07 --pool-size 3 --estimator eb `
+  --missing-strategy neutral --epsilon-optimal --epsilon 0.001 `
+  --selection-tipping-points
+
+python scripts/generate_results.py --patches 16.05 16.06 16.07 `
+  --pool-size 3 --estimator eb --missing-strategy neutral `
+  --output-dir results/fixed_policy_validation
+
+python scripts/export_web_data.py
+python -m pytest -q
+```
+
+EB is the default; `--estimator raw` remains available. Every pool is evaluated against every row
+in the frequency table and divided by the same total mass. Missing non-self cells use `neutral`
+(0.50), `champion_baseline`, or `error`; self-matchups are unavailable. Selected-policy direct,
+imputed, and fallback coverage sum to one.
+
+`--epsilon-optimal --epsilon 0.001` reports every exactly ranked pool within 0.10 percentage points
+of the best model score. `--selection-tipping-points` reports the uniform downward adjustment
+sufficient to remove each champion's current optimization advantage—not an estimate of actual bias.
+
+Cross-patch reports distinguish `fixed_policy_test_score` (training-locked choices),
+`adaptive_within_pool_test_score` (optimistic within-pool reselection), and
+`full_test_oracle_score` (test-patch reoptimization). The browser reads a versioned Python-generated
+manifest/artifact and uses the same fixed-universe scoring contract. See
+[selection bias and estimands](docs/selection_bias_and_estimands.md).
+
+Migration: pass `--legacy-skip-and-renormalize --estimator raw` only to reproduce v1 scoring.
 
 Current scope:
 - load cleaned matchup and enemy-frequency files from `data/<patch>/`
@@ -85,7 +123,7 @@ python src/main.py --patch 16.07 --uncertainty --simulation-mode fixed-policy --
 python src/main.py --patch 16.07 --compare-ranks --compare-top-n 10
 ```
 
-`raw` remains the default estimator. The `eb` estimator uses:
+`eb` is the default estimator. `raw` remains available for comparison. EB uses:
 
 ```text
 (wins + alpha * mu) / (games + alpha)
@@ -177,9 +215,8 @@ row per included top pool and enemy champion, with:
 - raw winrate, posterior mean, 5th/95th posterior percentiles, and games
 - `weighted_contribution = enemy_frequency * posterior_mean`
 
-Frequencies are renormalized over the enemies that can be scored for each pool,
-matching the optimizer. Consequently, `weighted_contribution` sums to that
-pool's posterior-mean point score. This differs slightly from the simulation
+Production frequencies are not renormalized per pool. Missing rows follow the configured strategy,
+and selected contributions use the fixed enemy denominator. The resulting point score differs from the simulation
 `mean_score`: fixed-policy simulation averages draws from the locked
 posterior-mean response, while oracle simulation averages the maximum sampled
 matchup in every draw.
@@ -309,10 +346,8 @@ Enemy frequency logic and enemy champion coverage remain unchanged.
 
 ## Browser GUI
 
-The GUI is a static browser application in `site/`. It uses exported copies of
-the existing patch data and reproduces the CLI scoring rules in the browser:
-self and missing matchups are skipped, usable enemy frequencies are
-renormalized, and each pool uses its best available answer for every enemy.
+The GUI is a static browser application in `site/`. It discovers patches from
+`site/data/manifest.json`, defaults to EB, and uses fixed-universe scoring with explicit coverage.
 
 Regenerate the browser data after changing the patch CSVs:
 
