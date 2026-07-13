@@ -19,8 +19,8 @@
     "minimum_direct_coverage": 0.0,
     "legacy_skip_and_renormalize": false
   },
-  "generated_at": "2026-07-13T20:29:10.910841+00:00",
-  "git_commit": "da2682311482dccae65b20027ac08648a379a375",
+  "generated_at": "2026-07-13T20:38:49.436691+00:00",
+  "git_commit": "16bbe9a84e0864cbe19fa51c781eedd707a6d877",
   "sources": {
     "16.05": {
       "files": [
@@ -37,7 +37,7 @@
           "sha256": "05fda37fce74a8702c92dc1fd6cb0ee89e7670fdcc22856d809664c77a06a594"
         }
       ],
-      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+      "git_commit": "16bbe9a84e0864cbe19fa51c781eedd707a6d877"
     },
     "16.06": {
       "files": [
@@ -54,7 +54,7 @@
           "sha256": "97a467e53328bb938ca2bc5a4bbd30aabdb0d46a9a7d42e9aab9807215e696f2"
         }
       ],
-      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+      "git_commit": "16bbe9a84e0864cbe19fa51c781eedd707a6d877"
     },
     "16.07": {
       "files": [
@@ -71,7 +71,7 @@
           "sha256": "7bf5322f5a9d79d3352afda2279476851595c18c467c1f79a715103de86a2658"
         }
       ],
-      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+      "git_commit": "16bbe9a84e0864cbe19fa51c781eedd707a6d877"
     }
   }
 }
