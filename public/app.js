@@ -36,7 +36,7 @@ function championRecord(name) {
 }
 
 async function loadPatch(patch) {
-  setStatus("Loading patch data...", "busy");
+  setHeaderMeta("Loading data…", "busy");
   try {
     const response = await fetch(`data/${patch}.json`);
     if (!response.ok) throw new Error(`Patch data returned ${response.status}`);
@@ -51,10 +51,10 @@ async function loadPatch(patch) {
     state.result = null;
     renderPicker();
     resetResults();
-    setStatus("Ready");
+    setHeaderMeta("");
   } catch (error) {
     setRunStatus(`Could not load patch data: ${error.message}`, true);
-    setStatus("Data error");
+    setHeaderMeta("Data unavailable", "error");
   }
 }
 
@@ -90,8 +90,7 @@ function renderPicker() {
 function resetResults() {
   el("results").hidden = true;
   el("empty-state").hidden = false;
-  el("search-badge").textContent = "Ready";
-  el("search-badge").className = "status-badge";
+  setHeaderMeta("");
 }
 
 function setRunStatus(message, isError = false) {
@@ -99,9 +98,11 @@ function setRunStatus(message, isError = false) {
   el("run-status").className = `run-status${isError ? " error" : ""}`;
 }
 
-function setStatus(message, type = "") {
-  el("search-badge").textContent = message;
-  el("search-badge").className = `status-badge${type ? ` ${type}` : ""}`;
+function setHeaderMeta(message, type = "") {
+  const meta = el("search-meta");
+  meta.textContent = message;
+  meta.hidden = !message;
+  meta.className = `run-meta${type ? ` ${type}` : ""}`;
 }
 
 function buildLookups() {
@@ -262,7 +263,9 @@ function buildResult(candidates, poolSize) {
       share: coveredMass ? mass / coveredMass : 0,
     })).sort((a, b) => b.share - a.share || a.champion.localeCompare(b.champion)),
     exclusions: { skipped, removedMass },
-    searchMethod: count <= 250000 ? `Exact search, ${count.toLocaleString()} pools` : `Beam search, ${count.toLocaleString()} possible pools`,
+    searchMethod: count <= 250000
+      ? `${count.toLocaleString()} combinations checked / exact`
+      : `${count.toLocaleString()} possible combinations / beam search`,
   };
 }
 
@@ -288,7 +291,7 @@ function renderResult() {
   el("blind-score").textContent = pct(result.bestBlind.score);
   el("result-patch").textContent = state.patch;
   el("result-candidates").textContent = result.candidates.length;
-  setStatus(result.searchMethod, "success");
+  setHeaderMeta(result.searchMethod);
 
   el("best-pool").innerHTML = result.bestPool.map((champion) => `
     <div class="pool-item">
@@ -466,7 +469,7 @@ async function runOptimizer() {
   button.disabled = true;
   button.innerHTML = "<span>Optimizing...</span>";
   setRunStatus("");
-  setStatus("Optimizing...", "busy");
+  setHeaderMeta("Checking combinations…", "busy");
   await new Promise((resolve) => setTimeout(resolve, 20));
   try {
     state.result = buildResult(candidates, poolSize);
@@ -476,7 +479,7 @@ async function runOptimizer() {
     }
   } catch (error) {
     setRunStatus(`Optimizer could not run: ${error.message}`, true);
-    setStatus("Error");
+    setHeaderMeta("Optimization failed", "error");
   } finally {
     button.disabled = false;
     button.innerHTML = "<span>Optimize pool</span>";
