@@ -335,3 +335,73 @@ h1 em { color: inherit; }
   .page-header h1 { font-size: 24px; }
   .empty-state { align-items: flex-start; padding: 20px; }
 }
+
+/* Warm desktop-tool theme, inspired by the user's Codex setup. */
+:root {
+  --bg: #2a1d16;
+  --sidebar: #241912;
+  --surface: #302119;
+  --surface-2: #38271e;
+  --surface-3: #423026;
+  --border: #4a3529;
+  --border-strong: #674b3b;
+  --text: #dbc6b7;
+  --muted: #aa8f7d;
+  --subtle: #80695b;
+  --accent: #c7a995;
+  --accent-2: #c7a995;
+  --accent-hover: #d5baa8;
+  --danger: #d47e78;
+  --success: #91a96f;
+  --warning: #caa36e;
+  font-family: "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+}
+
+body, .main-content { background: var(--bg); }
+.sidebar { background: var(--sidebar); }
+.brand-mark, .empty-state-mark { background: #2d2019; }
+.brand-mark span { color: var(--muted); }
+
+button, select, input[type="number"], input[type="search"] {
+  border-color: var(--border); color: var(--text); background: var(--surface-2);
+}
+button:focus-visible, select:focus-visible, input:focus-visible,
+.available-row:focus-visible { outline-color: #c8a58f; }
+.button-secondary { color: var(--muted); background: #2d2019; }
+.button-secondary:hover { color: var(--text); background: var(--surface-3); }
+.button-primary {
+  border-color: #c3a28d; color: #2a1b14;
+  background: #c9aa95;
+}
+.button-primary:hover { border-color: #ddc0ad; background: #d3b5a1; }
+.button-quiet { color: #cfad92; }
+
+.selected-chip { border-color: #594033; background: #34241c; }
+.available-list { border-color: var(--border); background: #211711; }
+.available-row:hover, .available-row:focus-visible { border-color: #5d4335; background: #38281f; }
+.search-input { background-color: var(--surface-2); }
+.chip-remove:hover, .add-button:hover { background: var(--surface-3); }
+
+.page-header, .content-section { border-color: var(--border); }
+.status-badge, .summary-strip div, .pool-item,
+.diagnostic-metric, .empty-state { background: var(--surface); }
+.status-badge.success { color: #b7c99a; border-color: #687c50; }
+.empty-state { border-style: solid; }
+.summary-strip { background: var(--border); }
+.pool-item { border-color: var(--border); }
+
+th, .matrix-header, .matrix-header-cell, .enemy-label { background: #33231b; }
+th, td, .matrix-shell, .matrix-header, .enemy-label { border-color: var(--border); }
+.matrix-shell, .matrix-body { background: #241914; }
+.matchup-cell.missing { background: #3a2a22 !important; }
+.bar-track { background: #4a372d; }
+.bar-fill { background: #b28970; }
+.notice { border-color: #6a5135; background: #382a1d; }
+.notice-header strong { color: #d7b98e; }
+.notice-header span { color: #ad9270; }
+.exclusion-summary div { border-color: #59432d; background: #2b2018; }
+.exclusion-summary span { color: #a78c70; }
+
+tbody tr:hover { background: rgba(205,170,147,.045); }
+.delta-negative, .profile-negative { color: #dc8e88; }
+.delta-positive, .profile-positive { color: #99b27b; }
