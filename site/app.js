@@ -1,6 +1,7 @@
-const PATCHES = ["16.05", "16.06", "16.07"];
 const state = {
-  patch: "16.07",
+  patch: null,
+  manifest: null,
+  estimator: "eb",
   data: null,
   selected: new Set(),
   search: "",
@@ -38,7 +39,7 @@ function championRecord(name) {
 async function loadPatch(patch) {
   setStatus("Loading patch data...", "busy");
   try {
-    const response = await fetch(`data/${patch}.json`);
+    const response = await fetch(`data/${state.manifest.artifacts[patch]}`);
     if (!response.ok) throw new Error(`Patch data returned ${response.status}`);
     const previous = state.selected;
     state.data = await response.json();
@@ -105,43 +106,15 @@ function setStatus(message, type = "") {
 }
 
 function buildLookups() {
-  const matchup = new Map();
-  const matchupGames = new Map();
-  for (const row of state.data.matchups) {
-    const key = `${row.champion}\u0000${row.enemy}`;
-    matchup.set(key, row.winrate);
-    matchupGames.set(key, row.games);
-  }
-  const frequencies = state.data.frequencies.filter((row) => Number.isFinite(row.frequency));
-  return { matchup, matchupGames, frequencies };
+  return RobustScoring.buildLookups(state.data, state.estimator);
 }
 
 function scoreChampion(champion, lookups) {
-  let weighted = 0;
-  let mass = 0;
-  for (const enemy of lookups.frequencies) {
-    if (champion === enemy.enemy) continue;
-    const value = lookups.matchup.get(`${champion}\u0000${enemy.enemy}`);
-    if (value == null) continue;
-    weighted += enemy.frequency * value;
-    mass += enemy.frequency;
-  }
-  return mass > 0 ? weighted / mass : null;
+  return RobustScoring.scorePool([champion], lookups, state.manifest.scoring_defaults).score;
 }
 
 function scorePool(pool, lookups) {
-  let weighted = 0;
-  let mass = 0;
-  for (const enemy of lookups.frequencies) {
-    const values = pool
-      .filter((champion) => champion !== enemy.enemy)
-      .map((champion) => lookups.matchup.get(`${champion}\u0000${enemy.enemy}`))
-      .filter((value) => value != null);
-    if (!values.length) continue;
-    weighted += enemy.frequency * Math.max(...values);
-    mass += enemy.frequency;
-  }
-  return mass > 0 ? weighted / mass : null;
+  return RobustScoring.scorePool(pool, lookups, state.manifest.scoring_defaults).score;
 }
 
 function combinations(items, size) {
@@ -215,6 +188,7 @@ function buildResult(candidates, poolSize) {
   if (!topPools.length || !blindScores.length) throw new Error("No scorable pools could be generated.");
 
   const bestPool = topPools[0].pool;
+  const bestScoreResult = RobustScoring.scorePool(bestPool, lookups, state.manifest.scoring_defaults);
   const counterRows = lookups.frequencies.map((enemy) => {
     const values = bestPool.map((champion) => ({
       champion,
@@ -254,6 +228,8 @@ function buildResult(candidates, poolSize) {
     topPools,
     bestPool,
     bestScore: topPools[0].score,
+    bestScoreResult,
+    epsilonPools: topPools.filter((row) => topPools[0].score - row.score <= 0.001 + 1e-15),
     bestBlind: blindScores[0],
     counterRows,
     responsibility: [...responsibility].map(([champion, mass]) => ({
@@ -262,7 +238,7 @@ function buildResult(candidates, poolSize) {
       share: coveredMass ? mass / coveredMass : 0,
     })).sort((a, b) => b.share - a.share || a.champion.localeCompare(b.champion)),
     exclusions: { skipped, removedMass },
-    searchMethod: count <= 250000 ? `Exact search, ${count.toLocaleString()} pools` : `Beam search, ${count.toLocaleString()} possible pools`,
+    searchMethod: count <= 250000 ? `Exact search, ${count.toLocaleString()} pools` : `Approximate beam search, ${count.toLocaleString()} possible pools`,
   };
 }
 
@@ -288,7 +264,9 @@ function renderResult() {
   el("blind-score").textContent = pct(result.bestBlind.score);
   el("result-patch").textContent = state.patch;
   el("result-candidates").textContent = result.candidates.length;
-  setStatus(result.searchMethod, "success");
+  el("result-coverage").textContent = `${pct(result.bestScoreResult.direct_coverage, 1)} / ${pct(result.bestScoreResult.imputed_coverage, 1)} / ${pct(result.bestScoreResult.fallback_coverage, 1)}`;
+  el("result-estimator").textContent = `${state.estimator.toUpperCase()} (α=${state.data.estimator.eb_alpha})`;
+  setStatus(`${result.searchMethod}; ${result.epsilonPools.length} pool(s) in the 0.10-point tier`, "success");
 
   el("best-pool").innerHTML = result.bestPool.map((champion) => `
     <div class="pool-item">
@@ -542,4 +520,14 @@ el("exclusion-toggle").addEventListener("click", () => {
   el("exclusion-toggle").setAttribute("aria-expanded", String(opening));
 });
 
-loadPatch(PATCHES.at(-1));
+async function initialize() {
+  const response = await fetch("data/manifest.json");
+  if (!response.ok) throw new Error(`Manifest returned ${response.status}`);
+  state.manifest = await response.json();
+  state.estimator = state.manifest.default_estimator;
+  const select = el("patch-select");
+  select.innerHTML = state.manifest.available_patches.map((patch) => `<option value="${patch}">${patch}</option>`).join("");
+  select.value = state.manifest.default_patch;
+  await loadPatch(state.manifest.default_patch);
+}
+initialize().catch((error) => setRunStatus(`Could not initialize model artifacts: ${error.message}`, true));

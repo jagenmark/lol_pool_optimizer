@@ -24,8 +24,7 @@
         <div class="control-field">
           <label for="patch-select">Patch</label>
           <select id="patch-select">
-            <option>16.05</option>
-            <option>16.06</option>
+              <option>Loading manifest…</option>
             <option selected>16.07</option>
           </select>
         </div>
@@ -77,11 +76,13 @@
 
       <div id="results" hidden>
         <section class="summary-strip" aria-label="Optimization summary">
-          <div><span>Best pool score</span><strong id="best-score"></strong></div>
+            <div><span>Model score</span><strong id="best-score"></strong></div>
           <div><span>Best blind pick</span><strong id="best-blind"></strong></div>
           <div><span>Blind score</span><strong id="blind-score"></strong></div>
           <div><span>Patch</span><strong id="result-patch"></strong></div>
-          <div><span>Candidates</span><strong id="result-candidates"></strong></div>
+            <div><span>Candidates</span><strong id="result-candidates"></strong></div>
+            <div><span>Coverage D/I/F</span><strong id="result-coverage"></strong></div>
+            <div><span>Estimator</span><strong id="result-estimator"></strong></div>
         </section>
 
         <section class="content-section">
@@ -164,6 +165,7 @@
       </div>
     </main>
   </div>
-  <script src="app.js"></script>
+    <script src="scoring.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

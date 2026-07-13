@@ -1,0 +1,77 @@
+{
+  "artifact_schema_version": "2.0.0",
+  "scoring_schema_version": "fixed-universe-v2",
+  "available_patches": [
+    "16.05",
+    "16.06",
+    "16.07"
+  ],
+  "default_patch": "16.07",
+  "artifacts": {
+    "16.05": "patch-16.05.v2.json",
+    "16.06": "patch-16.06.v2.json",
+    "16.07": "patch-16.07.v2.json"
+  },
+  "default_estimator": "eb",
+  "scoring_defaults": {
+    "missing_strategy": "neutral",
+    "fallback_value": 0.5,
+    "minimum_direct_coverage": 0.0,
+    "legacy_skip_and_renormalize": false
+  },
+  "generated_at": "2026-07-13T20:29:10.910841+00:00",
+  "git_commit": "da2682311482dccae65b20027ac08648a379a375",
+  "sources": {
+    "16.05": {
+      "files": [
+        {
+          "path": "data/16.05/opgg_mid_matchups_clean.csv",
+          "sha256": "2d1bbea9a541e3c8e2725fb400e808f17bf9927e7a7c9e3ad1972d243c270e2a"
+        },
+        {
+          "path": "data/16.05/enemy_freq_df.csv",
+          "sha256": "73f2a05353b31c01b6c1e4a1230213e5a1c6fb86baf746724cb8a64ef01b8860"
+        },
+        {
+          "path": "data/16.05/opgg_mid_champion_summary.csv",
+          "sha256": "05fda37fce74a8702c92dc1fd6cb0ee89e7670fdcc22856d809664c77a06a594"
+        }
+      ],
+      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+    },
+    "16.06": {
+      "files": [
+        {
+          "path": "data/16.06/opgg_mid_matchups_clean.csv",
+          "sha256": "c0db10978c56dbf8c2ee59aa4fcd677bb5fb5ac036c3394206575373178b4856"
+        },
+        {
+          "path": "data/16.06/enemy_freq_df.csv",
+          "sha256": "4f756c5142e9eb339dd255f5a7381bba5ce4f7bf9cdb0f70492b4205955723bd"
+        },
+        {
+          "path": "data/16.06/opgg_mid_champion_summary.csv",
+          "sha256": "97a467e53328bb938ca2bc5a4bbd30aabdb0d46a9a7d42e9aab9807215e696f2"
+        }
+      ],
+      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+    },
+    "16.07": {
+      "files": [
+        {
+          "path": "data/16.07/opgg_mid_matchups_clean.csv",
+          "sha256": "827cb3a403b8e62d8e6387cea3d536e53f94b53d961053672ae0c7494c83f76a"
+        },
+        {
+          "path": "data/16.07/enemy_freq_df.csv",
+          "sha256": "02bec4b72aed3fdba1a30a932f0c4d60586cd6b97ca20ddc22ff3c5bf08590b3"
+        },
+        {
+          "path": "data/16.07/opgg_mid_champion_summary.csv",
+          "sha256": "7bf5322f5a9d79d3352afda2279476851595c18c467c1f79a715103de86a2658"
+        }
+      ],
+      "git_commit": "da2682311482dccae65b20027ac08648a379a375"
+    }
+  }
+}
