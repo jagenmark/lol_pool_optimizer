@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
+import subprocess
 import sys
 from itertools import combinations
 from math import comb
@@ -23,7 +25,8 @@ from matchup_estimator import (
     build_shrinkage_comparison,
 )
 from optimizer import rank_pools
-from scoring import build_counterpick_table, compute_blind_scores, pool_score
+from scoring import ScoringConfig, build_counterpick_table, compute_blind_scores, pool_score
+from policy_evaluation import cross_patch_evaluation
 from utils import canonicalize_champion_name, parse_candidates_from_args, resolve_data_dir
 
 
@@ -155,8 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--estimator",
         choices=("raw", "eb"),
-        default="raw",
-        help="Matchup estimator used throughout the results workflow. Default: raw.",
+        default="eb",
+        help="Matchup estimator used throughout the results workflow. Default: eb.",
     )
     parser.add_argument(
         "--eb-alpha",
@@ -164,6 +167,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_EB_ALPHA,
         help="Empirical Bayes prior sample size. Default: 100.",
     )
+    parser.add_argument("--missing-strategy", choices=("error", "neutral", "champion_baseline"), default="neutral")
+    parser.add_argument("--fallback-value", type=float, default=0.5)
+    parser.add_argument("--minimum-direct-coverage", type=float, default=0.0)
+    parser.add_argument("--legacy-skip-and-renormalize", action="store_true")
     parser.add_argument(
         "--eb-mu",
         type=float,
@@ -428,7 +435,7 @@ def exact_optimized_pool(
     forced_champions: tuple[str, ...] = (),
 ) -> tuple[tuple[str, ...], float]:
     if not forced_champions:
-        ranked = rank_pools(candidates, k, loaded.frequency_df, loaded.matchup_lookup)
+        ranked = rank_pools(candidates, k, loaded.frequency_df, loaded.matchup_lookup, loaded.scoring_config)
         best_pool = tuple(ranked.iloc[0]["pool"])
         return best_pool, float(ranked.iloc[0]["pool_score"])
 
@@ -469,7 +476,7 @@ def pool_from_ranked_order(
 
 
 def score_named_pool(loaded: LoadedInputs, pool: tuple[str, ...]) -> float:
-    return pool_score(pool, loaded.frequency_df, loaded.matchup_lookup)
+    return pool_score(pool, loaded.frequency_df, loaded.matchup_lookup, loaded.scoring_config)
 
 
 def generate_recommended_pool(
@@ -506,7 +513,7 @@ def generate_baseline_comparison(
     max_exact_combinations: int,
     forced_champions: tuple[str, ...] = (),
 ) -> pd.DataFrame:
-    blind_scores = compute_blind_scores(candidates, loaded.frequency_df, loaded.matchup_lookup)
+    blind_scores = compute_blind_scores(candidates, loaded.frequency_df, loaded.matchup_lookup, loaded.scoring_config)
     blind_order = blind_scores["champion"].tolist()
     pickrate_order = list(top_by_summary_value(candidates, loaded.summary_df, "pickrate", len(candidates)))
     max_k = min(max_pool_size, len(candidates))
@@ -652,6 +659,7 @@ def generate_patch_validation(
     estimator: EstimatorName,
     eb_alpha: float,
     eb_mu: float | None,
+    scoring_config: ScoringConfig = ScoringConfig(),
 ) -> pd.DataFrame:
     rows: list[dict[str, object]] = []
     for train_patch, test_patch in zip(patches, patches[1:]):
@@ -669,6 +677,8 @@ def generate_patch_validation(
             eb_alpha=eb_alpha,
             eb_mu=eb_mu,
         )
+        train = replace(train, scoring_config=scoring_config)
+        test = replace(test, scoring_config=scoring_config)
         train_candidates, _ = select_candidates(
             train,
             raw_candidates,
@@ -688,7 +698,7 @@ def generate_patch_validation(
                 f"Pool size {pool_size} is smaller than forced champion count {len(forced_champions)}"
             )
 
-        blind_scores = compute_blind_scores(candidates, train.frequency_df, train.matchup_lookup)
+        blind_scores = compute_blind_scores(candidates, train.frequency_df, train.matchup_lookup, train.scoring_config)
         blind_order = blind_scores["champion"].tolist()
         pickrate_order = top_by_summary_value(candidates, train.summary_df, "pickrate", len(candidates))
 
@@ -710,6 +720,11 @@ def generate_patch_validation(
         }
 
         for model_name, selected_pool in method_pools.items():
+            evaluation = cross_patch_evaluation(
+                selected_pool, candidates, pool_size,
+                train.frequency_df, train.matchup_lookup,
+                test.frequency_df, test.matchup_lookup, scoring_config,
+            )
             rows.append(
                 {
                     "train_patch": train_patch,
@@ -718,8 +733,19 @@ def generate_patch_validation(
                     "forced_champions": ", ".join(forced_champions),
                     "method": model_name,
                     "selected_pool": ", ".join(selected_pool),
-                    "train_score": score_named_pool(train, selected_pool),
-                    "test_score": score_named_pool(test, selected_pool),
+                    "train_score": evaluation["training_score"],
+                    "fixed_policy_test_score": evaluation["fixed_policy_test_score"],
+                    "adaptive_within_pool_test_score": evaluation["adaptive_within_pool_test_score"],
+                    "full_test_oracle_score": evaluation["full_test_oracle_score"],
+                    "test_score": evaluation["fixed_policy_test_score"],
+                    "train_to_test_score_loss": evaluation["train_to_test_score_loss"],
+                    "fixed_policy_regret": evaluation["fixed_policy_regret"],
+                    "policy_direct_coverage": evaluation["policy_direct_coverage"],
+                    "policy_imputed_coverage": evaluation["policy_imputed_coverage"],
+                    "policy_fallback_coverage": evaluation["policy_fallback_coverage"],
+                    "common_candidate_count": len(candidates),
+                    "estimator": estimator,
+                    "missing_strategy": scoring_config.missing_strategy,
                 }
             )
 
@@ -826,7 +852,7 @@ def forced_method_pools(
     pool_size: int,
     max_exact_combinations: int,
 ) -> dict[str, tuple[str, ...]]:
-    blind_scores = compute_blind_scores(candidates, loaded.frequency_df, loaded.matchup_lookup)
+    blind_scores = compute_blind_scores(candidates, loaded.frequency_df, loaded.matchup_lookup, loaded.scoring_config)
     blind_order = blind_scores["champion"].tolist()
     winrate_order = top_by_summary_value(candidates, loaded.summary_df, "winrate", len(candidates))
     pickrate_order = top_by_summary_value(candidates, loaded.summary_df, "pickrate", len(candidates))
@@ -1092,7 +1118,7 @@ def generate_matchup_coverage(
         pool_size,
         max_exact_combinations,
     )
-    coverage_df = build_counterpick_table(optimized_pool, loaded.frequency_df, loaded.matchup_lookup)
+    coverage_df = build_counterpick_table(optimized_pool, loaded.frequency_df, loaded.matchup_lookup, loaded.scoring_config)
     coverage_df = coverage_df.head(top_enemies).rename(
         columns={
             "recommended_pick": "best_pool_champion_against_enemy",
@@ -1180,6 +1206,10 @@ def generate_matchup_games_histogram(
 
 
 def write_run_metadata(path: Path, args: argparse.Namespace, candidate_info: dict[str, int | float | None]) -> None:
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        commit = "unavailable"
     lines = [
         "# Results Run Metadata",
         "",
@@ -1189,6 +1219,13 @@ def write_run_metadata(path: Path, args: argparse.Namespace, candidate_info: dic
         f"max_pool_size: {args.max_pool_size}",
         f"max_exact_combinations: {args.max_exact_combinations}",
         f"estimator: {args.estimator}",
+        f"git_commit: {commit}",
+        "artifact_schema_version: 2.0.0",
+        "scoring_schema_version: fixed-universe-v2",
+        f"missing_strategy: {args.missing_strategy}",
+        f"fallback_value: {args.fallback_value}",
+        f"minimum_direct_coverage: {args.minimum_direct_coverage}",
+        f"legacy_skip_and_renormalize: {args.legacy_skip_and_renormalize}",
         f"eb_alpha: {args.eb_alpha}",
         f"eb_mu: {args.eb_mu if args.eb_mu is not None else 'weighted_global_mean_per_patch'}",
         f"resolved_primary_patch_eb_mu: {args.resolved_eb_mu}",
@@ -1218,6 +1255,11 @@ def write_warnings(path: Path, warnings: list[str]) -> None:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    scoring_config = ScoringConfig(
+        missing_strategy=args.missing_strategy, fallback_value=args.fallback_value,
+        minimum_direct_coverage=args.minimum_direct_coverage,
+        legacy_skip_and_renormalize=args.legacy_skip_and_renormalize,
+    )
 
     data_dir = resolve_data_dir(str(SRC_DIR / "main.py"))
     primary_patch, patches = resolve_run_patches(args, data_dir)
@@ -1232,6 +1274,7 @@ def main() -> None:
         eb_alpha=args.eb_alpha,
         eb_mu=args.eb_mu,
     )
+    loaded = replace(loaded, scoring_config=scoring_config)
     args.resolved_eb_mu = loaded.eb_mu
     candidates, candidate_info = select_candidates(
         loaded,
@@ -1299,6 +1342,7 @@ def main() -> None:
             args.estimator,
             args.eb_alpha,
             args.eb_mu,
+            scoring_config,
         )
         validation_df.to_csv(run_dir / "patch_validation.csv", index=False)
         if not validation_df.empty:
