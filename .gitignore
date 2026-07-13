@@ -2,3 +2,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 results/forced_ahri_zoom_check/
+node_modules/
+.next/
+.playwright-cli/

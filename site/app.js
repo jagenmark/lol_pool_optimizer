@@ -68,7 +68,7 @@ function renderPicker() {
       <div class="selected-chip">
         ${iconHtml(champion)}
         <span>${escapeHtml(champion)}</span>
-        <button class="chip-remove" type="button" data-remove="${escapeHtml(champion)}" aria-label="Remove ${escapeHtml(champion)}">×</button>
+        <button class="chip-remove" type="button" data-remove="${escapeHtml(champion)}" aria-label="Remove ${escapeHtml(champion)}">&times;</button>
       </div>`).join("")
     : `<span class="selected-empty">No champions selected.</span>`;
 
@@ -84,7 +84,7 @@ function renderPicker() {
         <span class="available-stat">${pct(champion.pickrate)}</span>
         <button class="add-button" type="button" data-add="${escapeHtml(champion.name)}" aria-label="Add ${escapeHtml(champion.name)}">+</button>
       </div>`).join("")
-    : `<div class="selected-empty">No matching champions available.</div>`;
+    : `<div class="selected-empty">${query ? "No excluded champions match your search." : "Every champion is currently included."}</div>`;
 }
 
 function resetResults() {
@@ -348,7 +348,7 @@ function renderMatrix() {
       ${row.values.map((item) => {
         const best = row.best.has(item.champion);
         const title = `${row.enemy} vs ${item.champion}: ${pct(item.value)}${best ? ", best option" : ""}`;
-        return `<div class="matchup-cell${best ? " best" : ""}${item.value == null ? " missing" : ""}" style="background:${colorForWinrate(item.value)}" title="${escapeHtml(title)}">${item.value == null ? "—" : pct(item.value, 1)}</div>`;
+        return `<div class="matchup-cell${best ? " best" : ""}${item.value == null ? " missing" : ""}" style="background:${colorForWinrate(item.value)}" title="${escapeHtml(title)}">${item.value == null ? "&mdash;" : pct(item.value, 1)}</div>`;
       }).join("")}
     </div>`).join("");
   el("counterpick-matrix").innerHTML = `<div class="matrix-horizontal-scroll">${header}<div class="matrix-body">${body}</div></div>`;
@@ -464,19 +464,22 @@ async function runOptimizer() {
 
   const button = el("run-optimizer");
   button.disabled = true;
-  button.textContent = "Optimizing...";
+  button.innerHTML = "<span>Optimizing...</span><span aria-hidden=\"true\">...</span>";
   setRunStatus("");
   setStatus("Optimizing...", "busy");
   await new Promise((resolve) => setTimeout(resolve, 20));
   try {
     state.result = buildResult(candidates, poolSize);
     renderResult();
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      el("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } catch (error) {
     setRunStatus(`Optimizer could not run: ${error.message}`, true);
     setStatus("Error");
   } finally {
     button.disabled = false;
-    button.textContent = "Run optimizer";
+    button.innerHTML = "<span>Find my best pool</span><span aria-hidden=\"true\">&rarr;</span>";
   }
 }
 
@@ -492,6 +495,21 @@ el("exclude-all").addEventListener("click", () => {
 el("champion-search").addEventListener("input", (event) => {
   state.search = event.target.value;
   renderPicker();
+});
+el("champion-search").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  const query = state.search.trim().toLowerCase();
+  const match = state.data.champions.find((champion) =>
+    !state.selected.has(champion.name) && champion.name.toLowerCase().includes(query)
+  );
+  if (!match) return;
+  state.selected.add(match.name);
+  state.search = "";
+  event.currentTarget.value = "";
+  renderPicker();
+});
+el("pool-size").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") runOptimizer();
 });
 el("selected-champions").addEventListener("click", (event) => {
   const button = event.target.closest("[data-remove]");
