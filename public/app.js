@@ -78,11 +78,11 @@ function renderPicker() {
   );
   el("available-champions").innerHTML = available.length
     ? available.map((champion) => `
-      <div class="available-row">
+      <div class="available-row" role="button" tabindex="0" data-add="${escapeHtml(champion.name)}" aria-label="Add ${escapeHtml(champion.name)}">
         ${iconHtml(champion.name)}
         <span class="available-name">${escapeHtml(champion.name)}</span>
         <span class="available-stat">${pct(champion.pickrate)}</span>
-        <button class="add-button" type="button" data-add="${escapeHtml(champion.name)}" aria-label="Add ${escapeHtml(champion.name)}">+</button>
+        <span class="add-button" aria-hidden="true">+</span>
       </div>`).join("")
     : `<div class="selected-empty">${query ? "No excluded champions match your search." : "Every champion is currently included."}</div>`;
 }
@@ -518,9 +518,17 @@ el("selected-champions").addEventListener("click", (event) => {
   renderPicker();
 });
 el("available-champions").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-add]");
-  if (!button) return;
-  state.selected.add(button.dataset.add);
+  const row = event.target.closest(".available-row[data-add]");
+  if (!row) return;
+  state.selected.add(row.dataset.add);
+  renderPicker();
+});
+el("available-champions").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const row = event.target.closest(".available-row[data-add]");
+  if (!row) return;
+  event.preventDefault();
+  state.selected.add(row.dataset.add);
   renderPicker();
 });
 el("run-optimizer").addEventListener("click", runOptimizer);
