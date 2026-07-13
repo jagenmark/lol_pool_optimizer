@@ -16,11 +16,10 @@
         <div class="brand-mark" aria-hidden="true"><span>M</span></div>
         <div>
           <strong>Midcraft</strong>
-          <span>Champion pool intelligence</span>
+          <span>Midlane pool optimizer</span>
         </div>
       </div>
 
-      <div class="setup-label"><span>01</span> Configure</div>
       <div class="control-grid">
         <div class="control-field">
           <label for="patch-select">Patch</label>
@@ -54,30 +53,25 @@
         <input id="advanced-toggle" type="checkbox">
         <span>Show advanced diagnostics</span>
       </label>
-      <button id="run-optimizer" class="button button-primary" type="button"><span>Find my best pool</span><span aria-hidden="true">&rarr;</span></button>
+      <button id="run-optimizer" class="button button-primary" type="button"><span>Optimize pool</span></button>
       <p id="run-status" class="run-status" role="status"></p>
-      <p class="sidebar-footnote">Patch-weighted matchup data &middot; Runs locally</p>
+      <p class="sidebar-footnote">Uses patch-weighted matchup data</p>
     </aside>
 
     <main class="main-content">
       <header class="page-header">
         <div>
-          <span class="eyebrow">Midlane decision engine</span>
-          <h1>Build a smaller pool.<br><em>Cover more matchups.</em></h1>
-          <p>Turn patch data into a focused champion pool built for the opponents you actually face.</p>
+          <h1>Champion pool optimizer</h1>
+          <p>Compare midlane champion pools against patch-specific matchup data.</p>
         </div>
         <span id="search-badge" class="status-badge">Ready</span>
       </header>
 
       <section id="empty-state" class="empty-state">
-        <div class="empty-orbit" aria-hidden="true"><span>3</span></div>
-        <span class="eyebrow">Ready when you are</span>
-        <h2>Your strongest pool is one search away</h2>
-        <p>Start with every mid champion or trim the roster to picks you actually play. We'll score every viable combination against the patch field.</p>
-        <div class="how-it-works" aria-label="How the optimizer works">
-          <div><span>01</span><strong>Choose</strong><small>your roster and pool size</small></div>
-          <div><span>02</span><strong>Optimize</strong><small>against patch matchups</small></div>
-          <div><span>03</span><strong>Inspect</strong><small>coverage and weak spots</small></div>
+        <div class="empty-state-mark" aria-hidden="true">M</div>
+        <div>
+          <h2>No results yet</h2>
+          <p>Choose a pool size and candidate roster, then run the optimizer. All available champions are selected by default.</p>
         </div>
       </section>
 
@@ -93,8 +87,7 @@
         <section class="content-section">
           <div class="section-title-row">
             <div>
-              <span class="eyebrow">Recommendation</span>
-              <h2>Your best pool</h2>
+              <h2>Recommended pool</h2>
               <p>The strongest combined coverage from your selected roster.</p>
             </div>
           </div>

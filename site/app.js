@@ -464,7 +464,7 @@ async function runOptimizer() {
 
   const button = el("run-optimizer");
   button.disabled = true;
-  button.innerHTML = "<span>Optimizing...</span><span aria-hidden=\"true\">...</span>";
+  button.innerHTML = "<span>Optimizing...</span>";
   setRunStatus("");
   setStatus("Optimizing...", "busy");
   await new Promise((resolve) => setTimeout(resolve, 20));
@@ -479,7 +479,7 @@ async function runOptimizer() {
     setStatus("Error");
   } finally {
     button.disabled = false;
-    button.innerHTML = "<span>Find my best pool</span><span aria-hidden=\"true\">&rarr;</span>";
+    button.innerHTML = "<span>Optimize pool</span>";
   }
 }
 
