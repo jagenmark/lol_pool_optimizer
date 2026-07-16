@@ -137,6 +137,13 @@ def test_cli_and_results_defaults_and_artifact_metadata():
     assert manifest["artifact_schema_version"]=="2.0.0"
     assert manifest["default_estimator"]=="eb"
     assert manifest["scoring_defaults"]["legacy_skip_and_renormalize"] is False
+    assert manifest["default_rank"] in manifest["datasets"][manifest["default_patch"]]
     artifact=json.loads((ROOT/"site"/"data"/manifest["artifacts"][manifest["default_patch"]]).read_text())
     assert artifact["scoring_schema_version"]=="fixed-universe-v2"
+    assert artifact["rank_scope"] == manifest["default_rank"]
+    assert artifact["rank_scope_type"] == "cumulative"
+    assert artifact["source"]["frequency_method"] in {
+        "prepared_enemy_frequency_file",
+        "normalized_champion_pickrates",
+    }
     assert {"raw_winrate","eb_winrate","games","inferred_wins","provenance"} <= set(artifact["matchups"][0])

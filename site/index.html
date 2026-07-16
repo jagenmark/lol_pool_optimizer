@@ -23,14 +23,22 @@
       <div class="control-grid">
         <div class="control-field">
           <label for="patch-select">Patch</label>
-          <select id="patch-select">
-              <option>Loading manifest…</option>
-            <option selected>16.07</option>
-          </select>
+          <select id="patch-select"></select>
+        </div>
+        <div class="control-field">
+          <label for="rank-select">Rank</label>
+          <select id="rank-select"></select>
         </div>
         <div class="control-field">
           <label for="pool-size">Pool size</label>
           <input id="pool-size" type="number" min="1" max="10" value="3">
+        </div>
+        <div class="control-field">
+          <label for="minimum-pickrate">Min pick rate</label>
+          <div class="input-suffix">
+            <input id="minimum-pickrate" type="number" min="0" max="100" step="0.1" value="0">
+            <span>%</span>
+          </div>
         </div>
       </div>
 
@@ -46,6 +54,18 @@
         <div id="selected-champions" class="selected-list" aria-live="polite"></div>
         <input id="champion-search" class="search-input" type="search" placeholder="Search excluded champions..." autocomplete="off">
         <div id="available-champions" class="available-list"></div>
+      </section>
+
+      <section class="forced-picker" aria-labelledby="forced-heading">
+        <div class="section-heading">
+          <label id="forced-heading" for="force-champion-select">Must include</label>
+          <span id="forced-count">0</span>
+        </div>
+        <div class="force-add-row">
+          <select id="force-champion-select" aria-label="Champion to include"></select>
+          <button id="force-champion-add" class="button button-secondary" type="button">Add</button>
+        </div>
+        <div id="forced-champions" class="selected-list forced-list" aria-live="polite"></div>
       </section>
 
       <label class="toggle-row">
@@ -80,9 +100,10 @@
           <div><span>Best blind pick</span><strong id="best-blind"></strong></div>
           <div><span>Blind score</span><strong id="blind-score"></strong></div>
           <div><span>Patch</span><strong id="result-patch"></strong></div>
-            <div><span>Candidates</span><strong id="result-candidates"></strong></div>
-            <div><span>Coverage D/I/F</span><strong id="result-coverage"></strong></div>
-            <div><span>Estimator</span><strong id="result-estimator"></strong></div>
+          <div><span>Rank</span><strong id="result-rank"></strong></div>
+          <div><span>Candidates</span><strong id="result-candidates"></strong></div>
+          <div><span>Coverage D/I/F</span><strong id="result-coverage"></strong></div>
+          <div><span>Estimator</span><strong id="result-estimator"></strong></div>
         </section>
 
         <section class="content-section">
