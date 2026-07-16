@@ -218,6 +218,48 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   padding: 0 9px;
 }
 
+.force-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.control-help {
+  margin: -2px 0 0;
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.force-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 6px;
+}
+
+.force-add-row select {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+}
+
+.forced-list {
+  max-height: 54px;
+}
+
+.forced-chip {
+  border-color: #806f3e;
+  background: #29251a;
+}
+
+.forced-label {
+  margin-left: 4px;
+  color: #e5c978;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .search-input::placeholder { color: #9ca6b5; opacity: 1; }
 
 .available-list {
@@ -309,7 +351,7 @@ p { color: var(--muted); }
 
 .summary-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   border-bottom: 1px solid var(--border);
 }
 
@@ -410,12 +452,25 @@ td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .delta-negative { color: #ff858c; }
 .delta-positive { color: #65d69a; }
 
-.legend { display: flex; gap: 12px; color: var(--muted); font-size: 11px; }
-.legend span { display: flex; align-items: center; gap: 5px; }
-.legend i { width: 22px; height: 8px; border-radius: 2px; }
-.legend-weak { background: #7d3d39; }
-.legend-even { background: #4f5352; }
-.legend-strong { background: #2f7546; }
+.gradient-legend {
+  width: 180px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.gradient-scale {
+  height: 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(239 66 77), rgb(52 58 68) 50%, rgb(22 232 112));
+}
+
+.gradient-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
 
 .matrix-shell {
   overflow: hidden;
@@ -561,7 +616,7 @@ td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
   .summary-strip { grid-template-columns: 1fr 1fr; }
   .exclusion-summary { grid-template-columns: 1fr 1fr; }
   .bar-row { grid-template-columns: 105px minmax(0, 1fr) 52px; }
-  .legend { flex-wrap: wrap; }
+  .gradient-legend { width: min(180px, 100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -20,15 +20,19 @@
 
       <div class="control-row">
         <label for="patch-select">Patch</label>
-        <select id="patch-select">
-          <option>16.05</option>
-          <option>16.06</option>
-          <option selected>16.07</option>
-        </select>
+        <select id="patch-select"></select>
+      </div>
+      <div class="control-row">
+        <label for="rank-select">Rank</label>
+        <select id="rank-select"></select>
       </div>
       <div class="control-row">
         <label for="pool-size">Pool size</label>
         <input id="pool-size" type="number" min="1" max="10" value="3">
+      </div>
+      <div class="control-row">
+        <label for="min-pickrate">Min pickrate %</label>
+        <input id="min-pickrate" type="number" min="0" max="100" step="0.1" value="0" inputmode="decimal">
       </div>
 
       <section class="picker" aria-labelledby="candidate-heading">
@@ -43,6 +47,19 @@
         <div id="selected-champions" class="selected-list" aria-live="polite"></div>
         <input id="champion-search" class="search-input" type="search" placeholder="type to add..." autocomplete="off">
         <div id="available-champions" class="available-list"></div>
+      </section>
+
+      <section class="force-picker" aria-labelledby="forced-heading">
+        <div class="section-heading">
+          <label id="forced-heading" for="force-champion-select">Forced in pool</label>
+          <span id="forced-count">0</span>
+        </div>
+        <p class="control-help">Every result must include these champions.</p>
+        <div class="force-add-row">
+          <select id="force-champion-select"></select>
+          <button id="force-champion-add" class="button button-secondary" type="button">Force</button>
+        </div>
+        <div id="forced-champions" class="selected-list forced-list" aria-live="polite"></div>
       </section>
 
       <label class="toggle-row">
@@ -70,9 +87,10 @@
       <div id="results" hidden>
         <section class="summary-strip" aria-label="Optimization summary">
           <div><span>Best pool score</span><strong id="best-score"></strong></div>
-          <div><span>Best blind pick</span><strong id="best-blind"></strong></div>
+          <div><span>Best blind in pool</span><strong id="best-blind"></strong></div>
           <div><span>Blind score</span><strong id="blind-score"></strong></div>
           <div><span>Patch</span><strong id="result-patch"></strong></div>
+          <div><span>Rank</span><strong id="result-rank"></strong></div>
           <div><span>Candidates</span><strong id="result-candidates"></strong></div>
         </section>
 
@@ -118,10 +136,9 @@
               <h2>Counterpick Matrix</h2>
               <p>Rows are enemy champions. Columns are champions in the selected pool.</p>
             </div>
-            <div class="legend" aria-label="Matchup strength legend">
-              <span><i class="legend-weak"></i>Weak</span>
-              <span><i class="legend-even"></i>Even</span>
-              <span><i class="legend-strong"></i>Strong</span>
+            <div class="gradient-legend" aria-label="Matchup winrate color scale">
+              <div class="gradient-scale" aria-hidden="true"></div>
+              <div class="gradient-labels"><span>45%</span><span>50%</span><span>55%</span></div>
             </div>
           </div>
           <div id="counterpick-matrix" class="matrix-shell"></div>
@@ -141,7 +158,7 @@
           <div class="section-title-row diagnostics-title">
             <div>
               <h2>Champion Diagnostics</h2>
-              <p>Blind score, patch statistics, and the matchups contributing most to the selected champion.</p>
+              <p>Blind score, patch statistics, and matchup contributions for champions in the recommended pool.</p>
             </div>
             <select id="diagnostic-champion" aria-label="Diagnostic champion"></select>
           </div>

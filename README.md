@@ -313,6 +313,14 @@ The GUI is a static browser application in `site/`. It uses exported copies of
 the existing patch data and reproduces the CLI scoring rules in the browser:
 self and missing matchups are skipped, usable enemy frequencies are
 renormalized, and each pool uses its best available answer for every enemy.
+Patches 16.05 through 16.07 include Platinum+ data. Patches 16.10 and 16.11
+include Platinum+, Emerald+, Diamond+, and Master+ rank filters.
+The sidebar also supports forcing one or more champions into every generated
+pool. Forced champions are automatically included in the candidate set, and
+the pool size must be at least as large as the forced set.
+The minimum-pickrate field is expressed in percentage points: entering `1`
+keeps candidates with at least a 1% pick rate. Forced champions remain eligible
+even when their pick rate is below the selected threshold.
 
 Regenerate the browser data after changing the patch CSVs:
 
