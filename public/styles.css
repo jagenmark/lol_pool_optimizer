@@ -400,3 +400,43 @@ th, td, .matrix-shell, .matrix-header, .enemy-label { border-color: var(--border
 tbody tr:hover { background: rgba(205,170,147,.045); }
 .delta-negative, .profile-negative { color: #dc8e88; }
 .delta-positive, .profile-positive { color: #99b27b; }
+
+.gap-axis {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  margin: 0 54px 8px 332px; color: var(--subtle); font-size: 9px;
+}
+.gap-axis span:nth-child(2) { text-align: center; }
+.gap-axis span:last-child { text-align: right; }
+.gap-chart { display: grid; gap: 5px; }
+.gap-row {
+  display: grid; grid-template-columns: 172px 145px minmax(180px,1fr) 54px;
+  align-items: center; gap: 12px; min-height: 39px; padding: 5px 8px;
+  border: 1px solid transparent; border-radius: 6px;
+}
+.gap-row:hover { border-color: var(--border); background: rgba(205,170,147,.035); }
+.gap-enemy, .gap-answer { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.gap-enemy img, .gap-answer img { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 5px; }
+.gap-enemy > span, .gap-answer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gap-enemy > span { display: grid; gap: 2px; font-size: 11px; font-weight: 700; }
+.gap-enemy small { color: var(--subtle); font-size: 8px; font-weight: 400; }
+.gap-answer { color: var(--muted); font-size: 9px; }
+.gap-answer strong { color: var(--text); font-size: 10px; }
+.gap-track { position: relative; height: 8px; border-radius: 99px; background: #4a372d; }
+.gap-track i { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--border-strong); }
+.gap-track b {
+  position: absolute; top: 50%; width: 12px; height: 12px;
+  transform: translate(-50%,-50%); border: 2px solid var(--bg); border-radius: 50%;
+}
+.gap-track b.weak { background: #c77570; }
+.gap-track b.even { background: #b89a83; }
+.gap-track b.strong { background: #91a96f; }
+.gap-value { color: var(--muted); text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .gap-axis { margin-left: 0; margin-right: 50px; }
+  .gap-row { grid-template-columns: minmax(0,1fr) 50px; gap: 6px 10px; padding: 8px; }
+  .gap-enemy { grid-column: 1; grid-row: 1; }
+  .gap-value { grid-column: 2; grid-row: 1; }
+  .gap-answer { grid-column: 1 / -1; grid-row: 2; }
+  .gap-track { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+}

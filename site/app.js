@@ -207,6 +207,25 @@ function buildResult(candidates, poolSize) {
   }
   const coveredMass = [...responsibility.values()].reduce((sum, value) => sum + value, 0);
 
+  const appearances = new Map();
+  for (const entry of topPools) {
+    for (const champion of entry.pool) appearances.set(champion, (appearances.get(champion) || 0) + 1);
+  }
+  const poolStability = [...appearances].map(([champion, count]) => ({
+    champion,
+    count,
+    share: count / topPools.length,
+  })).sort((a, b) => b.count - a.count || a.champion.localeCompare(b.champion));
+
+  const hardestMatchups = counterRows.map((row) => {
+    const best = [...row.values]
+      .filter((item) => item.value != null)
+      .sort((a, b) => b.value - a.value || a.champion.localeCompare(b.champion))[0];
+    return best ? { enemy: row.enemy, frequency: row.frequency, champion: best.champion, value: best.value } : null;
+  }).filter(Boolean)
+    .sort((a, b) => a.value - b.value || b.frequency - a.frequency || a.enemy.localeCompare(b.enemy))
+    .slice(0, 8);
+
   const skipped = [];
   let removedMass = 0;
   for (const row of counterRows) {
@@ -232,6 +251,8 @@ function buildResult(candidates, poolSize) {
     epsilonPools: topPools.filter((row) => topPools[0].score - row.score <= 0.001 + 1e-15),
     bestBlind: blindScores[0],
     counterRows,
+    poolStability,
+    hardestMatchups,
     responsibility: [...responsibility].map(([champion, mass]) => ({
       champion,
       mass,
@@ -282,10 +303,39 @@ function renderResult() {
   }).join("");
 
   renderExclusions();
+  renderPoolStability();
   renderMatrix();
+  renderHardestMatchups();
   renderResponsibility();
   renderDiagnosticSelect();
   renderDiagnostics();
+}
+
+function renderPoolStability() {
+  const total = state.result.topPools.length;
+  el("pool-stability-chart").innerHTML = state.result.poolStability.map((row) => `
+    <div class="bar-row" title="${escapeHtml(row.champion)} appears in ${row.count} of the top ${total} pools">
+      <div class="bar-label">${iconHtml(row.champion)}<span>${escapeHtml(row.champion)}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${row.share * 100}%"></div></div>
+      <div class="bar-value">${row.count}/${total}</div>
+    </div>`).join("");
+}
+
+function renderHardestMatchups() {
+  const min = 0.35;
+  const max = 0.65;
+  el("hardest-matchups-chart").innerHTML = state.result.hardestMatchups.map((row) => {
+    const position = Math.max(0, Math.min(100, (row.value - min) / (max - min) * 100));
+    const tone = row.value < 0.5 ? "weak" : row.value < 0.52 ? "even" : "strong";
+    const label = `${row.enemy}: ${row.champion} is the best answer at ${pct(row.value, 1)}`;
+    return `
+      <div class="gap-row" title="${escapeHtml(label)}">
+        <div class="gap-enemy">${iconHtml(row.enemy)}<span>${escapeHtml(row.enemy)}<small>${pct(row.frequency, 1)} of field</small></span></div>
+        <div class="gap-answer"><span>covered by</span>${iconHtml(row.champion)}<strong>${escapeHtml(row.champion)}</strong></div>
+        <div class="gap-track" aria-label="${escapeHtml(label)}"><i></i><b class="${tone}" style="left:${position}%"></b></div>
+        <div class="gap-value">${pct(row.value, 1)}</div>
+      </div>`;
+  }).join("");
 }
 
 function renderExclusions() {
