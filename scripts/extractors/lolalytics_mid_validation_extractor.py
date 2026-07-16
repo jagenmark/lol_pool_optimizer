@@ -232,7 +232,15 @@ def collect_rows(session: requests.Session, patch: str, tier: str) -> list[dict[
 
     for index, champion in enumerate(champions, start=1):
         print(f"[{index}/{len(champions)}] Collecting {champion.slug}...")
-        html = fetch_html(session, champion.source_url)
+        try:
+            html = fetch_html(session, champion.source_url)
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code == 404:
+                print(
+                    f"- Skipping {champion.slug}: no page exists on patch {patch}."
+                )
+                continue
+            raise
         soup = BeautifulSoup(html, "lxml")
         page_text = soup.get_text(" ", strip=True)
         visible_patch = extract_patch_from_text(page_text)
@@ -281,6 +289,10 @@ def write_csv(path: Path, rows: Iterable[dict[str, object]], fieldnames: list[st
 
 def main() -> None:
     args = parse_args()
+    output_path = Path(args.output)
+    if output_path.exists():
+        raise FileExistsError(f"Refusing to overwrite existing dataset: {output_path}")
+
     session = create_session()
     rows = collect_rows(session, args.patch, args.tier)
 
@@ -305,7 +317,6 @@ def main() -> None:
         "source_url",
         "extraction_date",
     ]
-    output_path = Path(args.output)
     write_csv(output_path, rows, fieldnames)
     print(f"Wrote {len(rows)} rows to {output_path.as_posix()}.")
     print(f"Validation: extracted {len(rows)} unique champion rows.")
