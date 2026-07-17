@@ -119,8 +119,8 @@
         <section id="exclusion-section" class="notice" hidden>
           <div class="notice-header">
             <div>
-              <strong>Some matchup rows were excluded during scoring.</strong>
-              <span>The remaining enemy frequencies were renormalized.</span>
+              <strong>Some matchup values are missing from the source data.</strong>
+              <span>The configured fallback policy was used during scoring.</span>
             </div>
             <button id="exclusion-toggle" class="button button-quiet" type="button" aria-expanded="false">Show details</button>
           </div>
@@ -176,6 +176,16 @@
           </div>
           <div class="gap-axis" aria-hidden="true"><span>35%</span><span>50%</span><span>65%</span></div>
           <div id="hardest-matchups-chart" class="gap-chart"></div>
+        </section>
+
+        <section class="content-section recommended-bans-section">
+          <div class="section-title-row">
+            <div>
+              <h2>Recommended bans</h2>
+              <p>Enemies that drag most against your pool's frequency-weighted average.</p>
+            </div>
+          </div>
+          <div id="recommended-bans" class="ban-list"></div>
         </section>
 
         <section class="content-section">

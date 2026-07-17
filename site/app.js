@@ -12,6 +12,7 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+const adaptiveLayout = true;
 const pct = (value, digits = 2) => value == null || Number.isNaN(value) ? "n/a" : `${(value * 100).toFixed(digits)}%`;
 const number = (value) => value == null ? "n/a" : Number(value).toLocaleString();
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -151,6 +152,7 @@ function resetResults() {
   el("empty-state").hidden = false;
   el("search-badge").textContent = "Ready";
   el("search-badge").className = "status-badge";
+  if (adaptiveLayout) document.body.classList.remove("has-results", "adaptive-editing");
 }
 
 function setRunStatus(message, isError = false) {
@@ -288,26 +290,33 @@ function buildResult(candidates, poolSize, forced) {
     share: count / topPools.length,
   })).sort((a, b) => b.count - a.count || a.champion.localeCompare(b.champion));
 
-  const hardestMatchups = counterRows.map((row) => {
+  const matchupCoverage = counterRows.map((row) => {
     const best = [...row.values]
       .filter((item) => item.value != null)
       .sort((a, b) => b.value - a.value || a.champion.localeCompare(b.champion))[0];
     return best ? { enemy: row.enemy, frequency: row.frequency, champion: best.champion, value: best.value } : null;
-  }).filter(Boolean)
+  }).filter(Boolean);
+  const hardestMatchups = [...matchupCoverage]
     .sort((a, b) => a.value - b.value || b.frequency - a.frequency || a.enemy.localeCompare(b.enemy))
     .slice(0, 8);
+  const recommendedBans = matchupCoverage.map((row) => ({
+    ...row,
+    weightedDeficit: row.frequency * Math.max(0, topPools[0].score - row.value),
+  })).sort((a, b) => b.weightedDeficit - a.weightedDeficit
+      || b.frequency - a.frequency
+      || a.value - b.value
+      || a.enemy.localeCompare(b.enemy))
+    .slice(0, 3);
 
   const skipped = [];
   let removedMass = 0;
   for (const row of counterRows) {
     for (const item of row.values) {
-      if (item.champion === row.enemy) {
-        skipped.push({ pool: item.champion, enemy: row.enemy, reason: "self matchup", frequency: row.frequency });
-      } else if (item.value == null) {
+      if (item.champion !== row.enemy && item.value == null) {
         skipped.push({ pool: item.champion, enemy: row.enemy, reason: "missing matchup value", frequency: row.frequency });
       }
     }
-    if (!row.values.some((item) => item.value != null)) removedMass += row.frequency;
+    if (!row.values.some((item) => item.champion !== row.enemy && item.value != null)) removedMass += row.frequency;
   }
 
   return {
@@ -325,6 +334,7 @@ function buildResult(candidates, poolSize, forced) {
     counterRows,
     poolStability,
     hardestMatchups,
+    recommendedBans,
     responsibility: [...responsibility].map(([champion, mass]) => ({
       champion,
       mass,
@@ -350,6 +360,8 @@ function colorForWinrate(value) {
 
 function renderResult() {
   const result = state.result;
+  if (adaptiveLayout) document.body.classList.add("has-results");
+  document.body.classList.remove("adaptive-editing");
   el("empty-state").hidden = true;
   el("results").hidden = false;
   el("best-score").textContent = pct(result.bestScore);
@@ -381,6 +393,7 @@ function renderResult() {
   renderPoolStability();
   renderMatrix();
   renderHardestMatchups();
+  renderRecommendedBans();
   renderResponsibility();
   renderDiagnosticSelect();
   renderDiagnostics();
@@ -413,19 +426,27 @@ function renderHardestMatchups() {
   }).join("");
 }
 
+function renderRecommendedBans() {
+  el("recommended-bans").innerHTML = state.result.recommendedBans.map((row, index) => `
+    <div class="ban-row" title="${escapeHtml(`${pct(row.frequency, 1)} field share × ${pct(Math.max(0, state.result.bestScore - row.value), 1)} below the pool score`)}">
+      <span class="ban-rank">${index + 1}</span>
+      ${iconHtml(row.enemy)}
+      <div class="ban-name"><strong>${escapeHtml(row.enemy)}</strong><small>${pct(row.frequency, 1)} of field</small></div>
+      <div class="ban-answer"><span>best answer</span><strong>${escapeHtml(row.champion)} · ${pct(row.value, 1)}</strong></div>
+      <div class="ban-penalty"><span>weighted drag</span><strong>${(row.weightedDeficit * 100).toFixed(3)} pts</strong></div>
+    </div>`).join("");
+}
+
 function renderExclusions() {
   const data = state.result.exclusions;
   el("exclusion-section").hidden = !data.skipped.length;
   if (!data.skipped.length) return;
-  const selfCount = data.skipped.filter((row) => row.reason === "self matchup").length;
   const missingCount = data.skipped.filter((row) => row.reason === "missing matchup value").length;
   el("exclusion-details").innerHTML = `
     <div class="exclusion-summary">
-      <div><span>Total skipped rows</span><strong>${data.skipped.length}</strong></div>
-      <div><span>Self matchups</span><strong>${selfCount}</strong></div>
       <div><span>Missing values</span><strong>${missingCount}</strong></div>
       <div><span>Missing frequencies</span><strong>0</strong></div>
-      <div><span>Frequency mass removed</span><strong>${pct(data.removedMass)}</strong></div>
+      <div><span>Enemy mass without a direct value</span><strong>${pct(data.removedMass)}</strong></div>
     </div>
     <div class="table-wrap"><table>
       <thead><tr><th>Pool champion</th><th>Enemy champion</th><th>Reason</th><th>Original frequency</th></tr></thead>
@@ -672,6 +693,31 @@ el("exclusion-toggle").addEventListener("click", () => {
   el("exclusion-toggle").setAttribute("aria-expanded", String(opening));
 });
 
+function initializeAdaptiveLayout() {
+  if (!adaptiveLayout) return;
+  document.body.classList.add("adaptive-layout");
+
+  const intro = document.createElement("div");
+  intro.className = "adaptive-setup-intro";
+  intro.innerHTML = `<h1>Build your champion pool</h1>`;
+  el("patch-select").closest(".control-grid").before(intro);
+
+  const editButton = document.createElement("button");
+  editButton.className = "adaptive-edit-button";
+  editButton.type = "button";
+  editButton.setAttribute("aria-label", "Edit optimizer setup");
+  editButton.innerHTML = `<span aria-hidden="true">&#9881;</span><small>Edit setup</small>`;
+  editButton.addEventListener("click", () => document.body.classList.add("adaptive-editing"));
+  document.querySelector(".sidebar").append(editButton);
+
+  const backButton = document.createElement("button");
+  backButton.className = "adaptive-back-button button button-secondary";
+  backButton.type = "button";
+  backButton.textContent = "Back to results";
+  backButton.addEventListener("click", () => document.body.classList.remove("adaptive-editing"));
+  el("run-optimizer").before(backButton);
+}
+
 async function initialize() {
   const response = await fetch("data/manifest.json");
   if (!response.ok) throw new Error(`Manifest returned ${response.status}`);
@@ -683,4 +729,5 @@ async function initialize() {
   const rank = renderRankOptions(state.manifest.default_patch, state.manifest.default_rank);
   await loadDataset(state.manifest.default_patch, rank);
 }
+initializeAdaptiveLayout();
 initialize().catch((error) => setRunStatus(`Could not initialize model artifacts: ${error.message}`, true));
