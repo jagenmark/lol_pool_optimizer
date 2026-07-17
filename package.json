@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "sync-site": "node scripts/sync-site-to-public.mjs",
+    "predev": "npm run sync-site",
     "dev": "next dev",
+    "prebuild": "npm run sync-site",
     "build": "next build && opennextjs-cloudflare build --skipNextBuild --skipWranglerConfigCheck && node scripts/build-site.mjs",
     "start": "next start"
   },
