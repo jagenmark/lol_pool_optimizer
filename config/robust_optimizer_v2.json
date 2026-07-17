@@ -1,0 +1,15 @@
+{
+  "model_config_schema_version": "1.0.0",
+  "artifact_schema_version": "2.0.0",
+  "scoring_schema_version": "fixed-universe-v2",
+  "default_estimator": "eb",
+  "eb_alpha": 100.0,
+  "missing_strategy": "neutral",
+  "fallback_value": 0.5,
+  "minimum_direct_coverage": 0.0,
+  "legacy_skip_and_renormalize": false,
+  "epsilon": 0.001,
+  "tipping_point_max": 0.05,
+  "tipping_point_tolerance": 0.000001,
+  "interpretation": "Aggregate-data robustness and sensitivity analysis; not a causal correction."
+}

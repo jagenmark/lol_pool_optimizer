@@ -12,6 +12,7 @@ from matchup_estimator import (
     apply_matchup_estimator,
 )
 from utils import canonicalize_champion_name
+from scoring import ScoringConfig
 
 
 SYNTHETIC_MATCHUP_REQUIRED_COLUMNS = {
@@ -69,6 +70,7 @@ class LoadedInputs:
     estimator: EstimatorName
     eb_alpha: float
     eb_mu: float
+    scoring_config: ScoringConfig = ScoringConfig()
 
 
 @dataclass(frozen=True)
@@ -291,6 +293,7 @@ def load_clean_matchup_data(path: Path) -> pd.DataFrame:
     standardized_df["wins_i"] = (
         standardized_df["winrate_ij"] * standardized_df["games_ij"]
     )
+    standardized_df["matchup_provenance"] = "direct"
 
     self_matchup_rows = []
     all_champions = sorted(
@@ -308,6 +311,7 @@ def load_clean_matchup_data(path: Path) -> pd.DataFrame:
                     "games_ij": 1.0,
                     "wins_i": 0.5,
                     "winrate_ij": 0.5,
+                    "matchup_provenance": "synthetic_self",
                 }
             )
 

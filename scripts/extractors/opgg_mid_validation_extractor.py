@@ -28,7 +28,7 @@ TIERS = (
     ("diamond_plus", "diamond_plus", "Diamond +"),
     ("master_plus", "master_plus", "Master +"),
 )
-PATCHES = ("16.10", "16.11")
+PATCHES = ("16.10", "16.11", "16.12", "16.13")
 REQUEST_TIMEOUT = 30
 REQUEST_DELAY_SECONDS = 0.8
 REQUEST_DELAY_JITTER_SECONDS = 0.4
@@ -396,6 +396,25 @@ def main() -> None:
 
     for tier_query, elo_label, tier_display in TIERS:
         for patch in PATCHES:
+            summary_path = (
+                OUTPUT_DIR
+                / f"opgg_mid_champion_summary__{elo_label}__{patch}.csv"
+            )
+            matchup_path = (
+                OUTPUT_DIR / f"opgg_mid_matchups__{elo_label}__{patch}.csv"
+            )
+            if summary_path.exists() and matchup_path.exists():
+                print(
+                    f"Skipping patch {patch}, tier {tier_display}: "
+                    "datasets already exist."
+                )
+                continue
+            if summary_path.exists() or matchup_path.exists():
+                raise FileExistsError(
+                    f"Refusing to update incomplete dataset pair: {summary_path}, "
+                    f"{matchup_path}"
+                )
+
             print(
                 f"Collecting OP.GG validation data for patch {patch}, "
                 f"tier {tier_display}..."
@@ -429,14 +448,6 @@ def main() -> None:
                 elo_label,
                 tier_display,
                 extraction_date,
-            )
-
-            summary_path = (
-                OUTPUT_DIR
-                / f"opgg_mid_champion_summary__{elo_label}__{patch}.csv"
-            )
-            matchup_path = (
-                OUTPUT_DIR / f"opgg_mid_matchups__{elo_label}__{patch}.csv"
             )
 
             write_csv(summary_path, summary_rows, summary_fieldnames)

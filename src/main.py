@@ -8,14 +8,15 @@ import pandas as pd
 
 from data_loader import collect_missing_matchup_pairs, load_patch_data
 from matchup_estimator import DEFAULT_EB_ALPHA, build_shrinkage_comparison
-from optimizer import rank_top_pools
+from optimizer import champion_tier_summary, epsilon_optimal_pools, rank_top_pools
 from pool_contribution import build_pool_contribution_report
 from rank_comparison import (
     build_pool_rank_comparison,
     top_rank_table,
     unique_normalized_pools,
 )
-from scoring import build_counterpick_table, compute_blind_scores
+from scoring import ScoringConfig, build_counterpick_table, compute_blind_scores
+from selection_sensitivity import selection_bias_tipping_points
 from utils import (
     canonicalize_champion_name,
     dataframe_for_console,
@@ -70,8 +71,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--estimator",
         choices=("raw", "eb"),
-        default="raw",
-        help="Matchup estimator used by the optimizer. Default: raw.",
+        default="eb",
+        help="Matchup estimator used by the optimizer. Default: eb.",
     )
     parser.add_argument(
         "--eb-alpha",
@@ -79,6 +80,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_EB_ALPHA,
         help="Empirical Bayes prior sample size. Default: 100.",
     )
+    parser.add_argument("--missing-strategy", choices=("error", "neutral", "champion_baseline"), default="neutral")
+    parser.add_argument("--fallback-value", type=float, default=0.5)
+    parser.add_argument("--minimum-direct-coverage", type=float, default=0.0)
+    parser.add_argument("--legacy-skip-and-renormalize", action="store_true",
+                        help="Reproduce v1 pool-specific skip/renormalize scoring.")
+    parser.add_argument("--epsilon-optimal", action="store_true")
+    parser.add_argument("--epsilon", type=float, default=0.001)
+    parser.add_argument("--selection-tipping-points", action="store_true")
+    parser.add_argument("--tipping-point-max", type=float, default=0.05)
+    parser.add_argument("--tipping-point-tolerance", type=float, default=0.000001)
     parser.add_argument(
         "--eb-mu",
         type=float,
@@ -279,6 +290,11 @@ def filter_candidates_by_pickrate(
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    scoring_config = ScoringConfig(
+        missing_strategy=args.missing_strategy, fallback_value=args.fallback_value,
+        minimum_direct_coverage=args.minimum_direct_coverage,
+        legacy_skip_and_renormalize=args.legacy_skip_and_renormalize,
+    )
 
     data_dir = Path(args.data_dir)
     loaded = load_patch_data(
@@ -386,7 +402,7 @@ def main() -> None:
         matchup_lookup=matchup_lookup,
     )
 
-    blind_scores = compute_blind_scores(candidates, enemy_frequencies, matchup_lookup)
+    blind_scores = compute_blind_scores(candidates, enemy_frequencies, matchup_lookup, scoring_config)
     run_uncertainty = args.uncertainty or args.compare_ranks
     retained_pool_count = max(
         args.top_k,
@@ -394,6 +410,7 @@ def main() -> None:
         args.compare_top_n if args.compare_ranks else 0,
         args.selection_bias_top_pools if args.selection_bias_diagnostics else 0,
         args.method_sweep_top_pools if args.method_sweep else 0,
+        comb(len(candidates), args.pool_size) if (args.epsilon_optimal or args.selection_tipping_points) else 0,
     )
     ranked_pools = rank_top_pools(
         candidates,
@@ -401,6 +418,7 @@ def main() -> None:
         enemy_frequencies,
         matchup_lookup,
         top_n=retained_pool_count,
+        scoring_config=scoring_config,
     )
 
     raw_ranked_pools = None
@@ -433,9 +451,62 @@ def main() -> None:
     best_blind_pick = blind_scores.iloc[0]["champion"]
     best_blind_score = float(blind_scores.iloc[0]["blind_score"])
     top_pools = ranked_pools.head(args.top_k)
-    counterpick_table = build_counterpick_table(best_pool, enemy_frequencies, matchup_lookup)
+    counterpick_table = build_counterpick_table(best_pool, enemy_frequencies, matchup_lookup, scoring_config)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    epsilon_tier = epsilon_optimal_pools(ranked_pools, args.epsilon)
+    if args.epsilon_optimal:
+        epsilon_output = epsilon_tier.drop(columns=["score_result"], errors="ignore").copy()
+        epsilon_output["estimator"] = loaded.estimator
+        epsilon_output["patch"] = loaded.patch_label
+        epsilon_output["eb_alpha"] = loaded.eb_alpha
+        epsilon_output["eb_prior_mean"] = loaded.eb_mu
+        epsilon_output["pool_size"] = args.pool_size
+        epsilon_output["candidate_count"] = len(candidates)
+        epsilon_output["missing_strategy"] = scoring_config.missing_strategy
+        epsilon_output["fallback_value"] = scoring_config.fallback_value
+        epsilon_output["scoring_schema_version"] = "fixed-universe-v2"
+        epsilon_output["search_method"] = ranked_pools.attrs.get("search_method", "unknown")
+        epsilon_output["exact"] = ranked_pools.attrs.get("exact", False)
+        epsilon_output.to_csv(output_dir / "epsilon_optimal_pools.csv", index=False)
+        champion_tier_summary(epsilon_tier, candidates).to_csv(
+            output_dir / "epsilon_optimal_champions.csv", index=False)
+    if args.selection_tipping_points:
+        tipping = selection_bias_tipping_points(
+            candidates, args.pool_size, enemy_frequencies, matchup_lookup,
+            args.tipping_point_max, args.tipping_point_tolerance, scoring_config)
+        tipping["estimator"] = loaded.estimator
+        tipping["patch"] = loaded.patch_label
+        tipping["eb_alpha"] = loaded.eb_alpha
+        tipping["eb_prior_mean"] = loaded.eb_mu
+        tipping["direct_coverage"] = float(ranked_pools.iloc[0].direct_coverage)
+        pickrates = {canonicalize_champion_name(str(r.champion_name)): float(r.pickrate)
+                     for r in summary_df.itertuples(index=False)}
+        tipping["pick_rate"] = tipping.champion.map(lambda c: pickrates.get(canonicalize_champion_name(c)))
+        tipping["top_pool_share"] = tipping.champion.map(
+            lambda c: float(ranked_pools.pool.map(lambda p: c in p).mean()))
+        tipping["low_presence_flag"] = tipping.pick_rate.fillna(0) < 0.005
+        tipping["diagnostic_flags"] = tipping.low_presence_flag.map(
+            lambda flag: "low_presence_heuristic" if flag else "")
+        tipping["scoring_schema_version"] = "fixed-universe-v2"
+        tipping.to_csv(output_dir / "selection_bias_tipping_points.csv", index=False)
+        best_score_result = ranked_pools.iloc[0].score_result
+        local_rows = []
+        for decision in best_score_result.policy_rows:
+            alternatives = sorted(
+                [(champion, matchup_lookup.get((champion, decision.enemy), scoring_config.fallback_value))
+                 for champion in best_pool if champion != decision.enemy],
+                key=lambda item: (-item[1], item[0]),
+            )
+            second = next((item for item in alternatives if item[0] != decision.selected_champion), (None, scoring_config.fallback_value))
+            margin = decision.value - float(second[1])
+            local_rows.append({"enemy": decision.enemy, "selected_champion": decision.selected_champion,
+                               "selected_value": decision.value, "second_best_pool_champion": second[0],
+                               "second_best_value": second[1], "local_margin": margin,
+                               "enemy_frequency": decision.enemy_frequency,
+                               "weighted_local_margin": decision.enemy_frequency * margin,
+                               "provenance": decision.provenance})
+        pd.DataFrame(local_rows).to_csv(output_dir / "selection_bias_tipping_matchups.csv", index=False)
     shrinkage_report_path = output_dir / "matchup_shrinkage_comparison.csv"
     build_shrinkage_comparison(matchup_df).to_csv(shrinkage_report_path, index=False)
 
@@ -577,6 +648,7 @@ def main() -> None:
     print(f"Estimator: {loaded.estimator}")
     print(f"EB alpha: {loaded.eb_alpha:g}")
     print(f"EB prior mean (mu): {loaded.eb_mu:.6f}")
+    print(f"Missing strategy: {args.missing_strategy}")
     print(f"Shrinkage comparison: {shrinkage_report_path.resolve()}")
     if run_uncertainty:
         print(f"Posterior prior strength: {prior_strength:g}")
@@ -592,7 +664,7 @@ def main() -> None:
         print("Pickrate filter scope: candidate pool only; enemy distribution is unchanged")
     if excluded_requested:
         print(f"Excluded champions: {', '.join(sorted(excluded))}")
-    if missing_pairs:
+    if missing_pairs and scoring_config.legacy_skip_and_renormalize:
         print(
             "Scoring note: singular impossible or missing matchups are skipped and the "
             "remaining enemy frequencies are renormalized per champion/pool."
@@ -630,6 +702,10 @@ def main() -> None:
     print(f"Retained the top {len(ranked_pools)} pools.")
     print(f"Best pool: {', '.join(best_pool)}")
     print(f"Best pool score: {ranked_pools.iloc[0]['pool_score']:.2%}")
+    best_result = ranked_pools.iloc[0]["score_result"]
+    print(f"Coverage (direct/imputed/fallback): {best_result.direct_coverage:.2%} / {best_result.imputed_coverage:.2%} / {best_result.fallback_coverage:.2%}")
+    if args.epsilon_optimal:
+        print(f"Epsilon-optimal tier: {len(epsilon_tier)} pools within {args.epsilon:.4f}")
     print(f"Best blind pick: {best_blind_pick} ({best_blind_score:.2%})")
     print()
 

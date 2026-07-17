@@ -22,7 +22,7 @@ from uncertainty import build_matchup_posteriors
 from utils import canonicalize_champion_name
 
 
-FOCUS_CHAMPIONS = ("Sion", "Pantheon")
+REPORT_EXAMPLE_CHAMPIONS = ("Sion", "Pantheon")
 
 
 @dataclass(frozen=True)
@@ -204,6 +204,8 @@ def build_favorable_selection_summary(
             {
                 "champion": champion,
                 "champion_key": canonicalize_champion_name(str(champion)),
+                "opponent_mix_standardization_gap": observed_advantage - general_advantage,
+                # Backward-compatible alias; this is descriptive, not causal.
                 "selection_advantage": observed_advantage - general_advantage,
                 "observed_mix_weighted_advantage": observed_advantage,
                 "general_mix_weighted_advantage": general_advantage,
@@ -362,10 +364,6 @@ def build_pool_dependency(
         exclusion_row("single_champion", (champion,), champion=champion)
         for champion in candidates
     ]
-    focus = tuple(_resolve_named_champions(FOCUS_CHAMPIONS, candidates))
-    if focus:
-        rows.append(exclusion_row("focus_pair", focus))
-
     heuristic_exclusions = tuple(
         sorted(set(specialist_or_low_presence).intersection(candidates))
     )
@@ -953,7 +951,7 @@ def write_selection_bias_report(
 ) -> None:
     best_pool = tuple(ranked_pools.iloc[0]["pool"])
     focus_rows = champion_summary[
-        champion_summary["champion"].isin(FOCUS_CHAMPIONS)
+        champion_summary["champion"].isin(REPORT_EXAMPLE_CHAMPIONS)
     ]
     positive_selection = focus_rows[
         focus_rows["selection_advantage"] >= 0.0025
@@ -962,7 +960,7 @@ def write_selection_bias_report(
         focus_rows.get("specialist_heuristic_flag", False) == True  # noqa: E712
     ]["champion"].tolist()
     stable_focus = []
-    for champion in FOCUS_CHAMPIONS:
+    for champion in REPORT_EXAMPLE_CHAMPIONS:
         scopes = stability_df[stability_df["champion"] == champion]
         if len(scopes) and float(scopes["top_pool_share"].median()) >= 0.25:
             stable_focus.append(champion)
@@ -1023,7 +1021,7 @@ def write_selection_bias_report(
         ),
         "",
     ]
-    for champion in FOCUS_CHAMPIONS:
+    for champion in REPORT_EXAMPLE_CHAMPIONS:
         lines.extend(_focus_report_lines(champion, champion_summary, stability_df))
     lines.extend(
         [
@@ -1032,7 +1030,7 @@ def write_selection_bias_report(
             "",
         ]
     )
-    for champion in FOCUS_CHAMPIONS:
+    for champion in REPORT_EXAMPLE_CHAMPIONS:
         lines.extend(_reliability_lines(champion, best_pool_detail_df))
     lines.extend(
         [

@@ -39,11 +39,32 @@ def empirical_bayes_winrate(
 
 def estimate_global_prior_mean(matchup_df: pd.DataFrame) -> float:
     """Estimate the games-weighted global winrate, with 0.5 as a safe fallback."""
-    observed = matchup_df[matchup_df["games_ij"] > 0]
+    observed = matchup_df[
+        (matchup_df["games_ij"] > 0)
+        & (matchup_df["champion_i"] != matchup_df["champion_j"])
+    ]
     total_games = float(observed["games_ij"].sum())
     if total_games <= 0:
         return DEFAULT_PRIOR_MEAN
     return float(observed["wins_i"].sum()) / total_games
+
+
+def estimate_champion_baselines(
+    matchup_df: pd.DataFrame, alpha: float = DEFAULT_EB_ALPHA,
+    global_mean: float | None = None,
+) -> dict[str, float]:
+    """Games-weighted champion EB baselines using only real non-self rows."""
+    real = matchup_df[
+        (matchup_df["games_ij"] > 0)
+        & (matchup_df["champion_i"] != matchup_df["champion_j"])
+    ]
+    mu = estimate_global_prior_mean(real) if global_mean is None else global_mean
+    result: dict[str, float] = {}
+    for champion, group in real.groupby("champion_i"):
+        result[str(champion)] = empirical_bayes_winrate(
+            float(group["wins_i"].sum()), float(group["games_ij"].sum()), alpha, mu
+        )
+    return result
 
 
 def apply_matchup_estimator(

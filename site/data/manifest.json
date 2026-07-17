@@ -1,0 +1,411 @@
+{
+  "artifact_schema_version": "2.0.0",
+  "scoring_schema_version": "fixed-universe-v2",
+  "available_patches": [
+    "16.05",
+    "16.06",
+    "16.07",
+    "16.10",
+    "16.11",
+    "16.12",
+    "16.13"
+  ],
+  "default_patch": "16.13",
+  "default_rank": "emerald_plus",
+  "datasets": {
+    "16.05": {
+      "plat_plus": {
+        "file": "patch-16.05--plat_plus.v2.json",
+        "label": "Platinum+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.06": {
+      "plat_plus": {
+        "file": "patch-16.06--plat_plus.v2.json",
+        "label": "Platinum+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.07": {
+      "plat_plus": {
+        "file": "patch-16.07--plat_plus.v2.json",
+        "label": "Platinum+",
+        "scope_type": "cumulative"
+      },
+      "emerald_plus": {
+        "file": "patch-16.07--emerald_plus.v2.json",
+        "label": "Emerald+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.10": {
+      "plat_plus": {
+        "file": "patch-16.10--plat_plus.v2.json",
+        "label": "Platinum+",
+        "scope_type": "cumulative"
+      },
+      "emerald_plus": {
+        "file": "patch-16.10--emerald_plus.v2.json",
+        "label": "Emerald+",
+        "scope_type": "cumulative"
+      },
+      "diamond_plus": {
+        "file": "patch-16.10--diamond_plus.v2.json",
+        "label": "Diamond+",
+        "scope_type": "cumulative"
+      },
+      "master_plus": {
+        "file": "patch-16.10--master_plus.v2.json",
+        "label": "Master+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.11": {
+      "plat_plus": {
+        "file": "patch-16.11--plat_plus.v2.json",
+        "label": "Platinum+",
+        "scope_type": "cumulative"
+      },
+      "emerald_plus": {
+        "file": "patch-16.11--emerald_plus.v2.json",
+        "label": "Emerald+",
+        "scope_type": "cumulative"
+      },
+      "diamond_plus": {
+        "file": "patch-16.11--diamond_plus.v2.json",
+        "label": "Diamond+",
+        "scope_type": "cumulative"
+      },
+      "master_plus": {
+        "file": "patch-16.11--master_plus.v2.json",
+        "label": "Master+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.12": {
+      "emerald_plus": {
+        "file": "patch-16.12--emerald_plus.v2.json",
+        "label": "Emerald+",
+        "scope_type": "cumulative"
+      },
+      "diamond_plus": {
+        "file": "patch-16.12--diamond_plus.v2.json",
+        "label": "Diamond+",
+        "scope_type": "cumulative"
+      },
+      "master_plus": {
+        "file": "patch-16.12--master_plus.v2.json",
+        "label": "Master+",
+        "scope_type": "cumulative"
+      }
+    },
+    "16.13": {
+      "emerald_plus": {
+        "file": "patch-16.13--emerald_plus.v2.json",
+        "label": "Emerald+",
+        "scope_type": "cumulative"
+      },
+      "diamond_plus": {
+        "file": "patch-16.13--diamond_plus.v2.json",
+        "label": "Diamond+",
+        "scope_type": "cumulative"
+      },
+      "master_plus": {
+        "file": "patch-16.13--master_plus.v2.json",
+        "label": "Master+",
+        "scope_type": "cumulative"
+      }
+    }
+  },
+  "artifacts": {
+    "16.05": "patch-16.05--plat_plus.v2.json",
+    "16.06": "patch-16.06--plat_plus.v2.json",
+    "16.07": "patch-16.07--plat_plus.v2.json",
+    "16.10": "patch-16.10--plat_plus.v2.json",
+    "16.11": "patch-16.11--plat_plus.v2.json",
+    "16.12": "patch-16.12--emerald_plus.v2.json",
+    "16.13": "patch-16.13--emerald_plus.v2.json"
+  },
+  "default_estimator": "eb",
+  "scoring_defaults": {
+    "missing_strategy": "neutral",
+    "fallback_value": 0.5,
+    "minimum_direct_coverage": 0.0,
+    "legacy_skip_and_renormalize": false
+  },
+  "generated_at": "2026-07-16T17:29:48.971822+00:00",
+  "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335",
+  "sources": {
+    "16.05": {
+      "plat_plus": {
+        "files": [
+          {
+            "path": "data/16.05/opgg_mid_matchups_clean.csv",
+            "sha256": "2d1bbea9a541e3c8e2725fb400e808f17bf9927e7a7c9e3ad1972d243c270e2a"
+          },
+          {
+            "path": "data/16.05/opgg_mid_champion_summary.csv",
+            "sha256": "05fda37fce74a8702c92dc1fd6cb0ee89e7670fdcc22856d809664c77a06a594"
+          },
+          {
+            "path": "data/16.05/enemy_freq_df.csv",
+            "sha256": "73f2a05353b31c01b6c1e4a1230213e5a1c6fb86baf746724cb8a64ef01b8860"
+          }
+        ],
+        "frequency_method": "prepared_enemy_frequency_file",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.06": {
+      "plat_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__plat_plus__16.06.csv",
+            "sha256": "c0db10978c56dbf8c2ee59aa4fcd677bb5fb5ac036c3394206575373178b4856"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__plat_plus__16.06.csv",
+            "sha256": "97a467e53328bb938ca2bc5a4bbd30aabdb0d46a9a7d42e9aab9807215e696f2"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.07": {
+      "plat_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__plat_plus__16.07.csv",
+            "sha256": "827cb3a403b8e62d8e6387cea3d536e53f94b53d961053672ae0c7494c83f76a"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__plat_plus__16.07.csv",
+            "sha256": "7bf5322f5a9d79d3352afda2279476851595c18c467c1f79a715103de86a2658"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "emerald_plus": {
+        "files": [
+          {
+            "path": "data/external/raw/opgg_mid_matchups__global__emerald_plus__2026-04-05.csv",
+            "sha256": "97de432cfe064f4a9b8322ea6ffa94e8deb69c355c99edab1e299c463d667c2d"
+          },
+          {
+            "path": "data/external/raw/opgg_mid_champion_summary__global__emerald_plus__2026-04-05.csv",
+            "sha256": "f24329c5447a65b5d05e692f799834150377a80643d5449fe7ba57fec4daac74"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.10": {
+      "plat_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__plat_plus__16.10.csv",
+            "sha256": "7c8de35de74de545241b4c76c914f40155df3d5617be55736b3b46022e50e48f"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__plat_plus__16.10.csv",
+            "sha256": "a3f40f4e723e51c70d2853ae196b24bb259cf2e51be1031ae7bdc2892b3179ea"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "emerald_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__emerald_plus__16.10.csv",
+            "sha256": "fc7c68609f8d1a9418973501dcaf200add66b7d7311bac151182d877d30157ed"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__emerald_plus__16.10.csv",
+            "sha256": "a3d1088a62961b2cd672cf7d6f825ea179d407a02684028c4899bcd48c3b377c"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "diamond_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__diamond_plus__16.10.csv",
+            "sha256": "706c3b7fe3b5994fe7e2e416536bf44ffd896ef5cc338a1f2ba478d9318c6dde"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__diamond_plus__16.10.csv",
+            "sha256": "abcc77f956dc0e20e67bdba6c7e0d53fae11ca7ed130caff48e3c2c89b16bd08"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "master_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__master_plus__16.10.csv",
+            "sha256": "325149f4f348647b0d5db562f7c35380caa7ddb1e54e72e471b4efddc787836f"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__master_plus__16.10.csv",
+            "sha256": "169557a48b96e4af252a4438c5cd7b8a71f95c288c19a4ee5ca95753908543fb"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.11": {
+      "plat_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__plat_plus__16.11.csv",
+            "sha256": "d7e76f3670f63fee155721a0e3ab6fcc1f9212c0410dddca11e1734a5b4ba3fa"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__plat_plus__16.11.csv",
+            "sha256": "7b8baf2181358828074680fd5542d0bb85afed0549773532254e22d2d999a609"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "emerald_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__emerald_plus__16.11.csv",
+            "sha256": "794b1891bc19af51d2ceb243153fac7ca1424bb5ee1b00bffff0557ad32150a3"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__emerald_plus__16.11.csv",
+            "sha256": "24afa833bdf07055a1a9c165feff2c055bffef17671364f68f561d2306f6cebf"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "diamond_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__diamond_plus__16.11.csv",
+            "sha256": "059b23314f05f3eae4995f33d89cfec5eddfb400b5b335b9eb51048f63a28bc7"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__diamond_plus__16.11.csv",
+            "sha256": "23fb7efbc4c8c0a9985d40d1f7c1c0fa27efdd1159be303c6150668942a5eb8a"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "master_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__master_plus__16.11.csv",
+            "sha256": "acd45d2296e76dfd6435929f97fa7ef7c1bac9b059e8ffaba900477a737fd3ee"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__master_plus__16.11.csv",
+            "sha256": "19307a86c670ba423194ac28014af8c3ab12d610ae5596d8256e730736190333"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.12": {
+      "emerald_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__emerald_plus__16.12.csv",
+            "sha256": "1778d9ada4d2f1a83a6cc8e01b65a5645463af49a4d8e1a112051dc49cda00c9"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__emerald_plus__16.12.csv",
+            "sha256": "ace714cf29d2435424d00e9ab72434fae30d48904a2a35f74a2da57e80e84b13"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "diamond_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__diamond_plus__16.12.csv",
+            "sha256": "fe5dd3f7078767238487bbc9b7b0689b2155a38b21928253ca3dd6e1b5af3bfe"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__diamond_plus__16.12.csv",
+            "sha256": "4bf7e38c498ecf1ad52525f5f5922e14f17eb858d4d0952739b144a5bd546e21"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "master_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__master_plus__16.12.csv",
+            "sha256": "168d346393fc73e72f531957d7151792d81aff2a27c59e82985a06b8a8fd7057"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__master_plus__16.12.csv",
+            "sha256": "f74ca038b829d9e0cc4686cbf779547e4f40d213afd264fab44a8852dccd3eb6"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    },
+    "16.13": {
+      "emerald_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__emerald_plus__16.13.csv",
+            "sha256": "e3af3a309baf9604f5e487b6c9892fa0e7df966b6b2c79e59cf6df8b4d2efc36"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__emerald_plus__16.13.csv",
+            "sha256": "ebd7b33d9a3abf0c1098a7d723a1adfd5db60a23a6c05b82bf4c9e8f7bb3d2b1"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "diamond_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__diamond_plus__16.13.csv",
+            "sha256": "c2ccd01114586a69f628a848097e5cf8c3f0bcbce580497eca0a797ffe986e88"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__diamond_plus__16.13.csv",
+            "sha256": "52a96ab5349acfa3799321a85bb1c5a92df1cba050eb6ffab99b1d3ad5eb3e95"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      },
+      "master_plus": {
+        "files": [
+          {
+            "path": "data/external/opgg_mid_matchups__master_plus__16.13.csv",
+            "sha256": "20e911bcc251d997aa2839f17f349ecd5dac073caf94e05625432ef9648dbf7e"
+          },
+          {
+            "path": "data/external/opgg_mid_champion_summary__master_plus__16.13.csv",
+            "sha256": "ba41235dc5a1b679d9b679f01608edd904e048a83368ec512f2013b4eed13237"
+          }
+        ],
+        "frequency_method": "normalized_champion_pickrates",
+        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+      }
+    }
+  }
+}

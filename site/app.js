@@ -1,8 +1,11 @@
-const PATCHES = ["16.05", "16.06", "16.07"];
 const state = {
-  patch: "16.07",
+  patch: null,
+  rank: null,
+  manifest: null,
+  estimator: "eb",
   data: null,
   selected: new Set(),
+  forced: new Set(),
   search: "",
   result: null,
   initialized: false,
@@ -35,18 +38,54 @@ function championRecord(name) {
   return state.data.champions.find((champion) => champion.name === name) || {};
 }
 
-async function loadPatch(patch) {
+function minimumPickrate() {
+  const value = Number(el("minimum-pickrate").value);
+  return Number.isFinite(value) && value >= 0 ? value / 100 : null;
+}
+
+function eligibleCandidates() {
+  const threshold = minimumPickrate();
+  if (threshold == null) return [];
+  return [...state.selected].filter((champion) => {
+    const pickrate = championRecord(champion).pickrate;
+    return state.forced.has(champion)
+      || (Number.isFinite(pickrate) && pickrate >= threshold);
+  });
+}
+
+function rankOptions(patch) {
+  return state.manifest?.datasets?.[patch] || {};
+}
+
+function renderRankOptions(patch, preferredRank = state.rank) {
+  const ranks = rankOptions(patch);
+  const ids = Object.keys(ranks);
+  const selected = ids.includes(preferredRank) ? preferredRank : ids[0];
+  el("rank-select").innerHTML = ids.map((rank) =>
+    `<option value="${escapeHtml(rank)}"${rank === selected ? " selected" : ""}>${escapeHtml(ranks[rank].label)}</option>`
+  ).join("");
+  return selected;
+}
+
+async function loadDataset(patch, rank) {
   setStatus("Loading patch data...", "busy");
   try {
-    const response = await fetch(`data/${patch}.json`);
+    const dataset = rankOptions(patch)[rank];
+    if (!dataset) throw new Error(`No dataset is available for ${patch} / ${rank}`);
+    const response = await fetch(`data/${dataset.file}`);
     if (!response.ok) throw new Error(`Patch data returned ${response.status}`);
     const previous = state.selected;
+    const previousForced = state.forced;
     state.data = await response.json();
     state.patch = patch;
+    state.rank = rank;
     const available = new Set(state.data.champions.map((champion) => champion.name));
     state.selected = state.initialized
       ? new Set([...previous].filter((champion) => available.has(champion)))
       : new Set(available);
+    state.forced = new Set(
+      [...previousForced].filter((champion) => state.selected.has(champion))
+    );
     state.initialized = true;
     state.result = null;
     renderPicker();
@@ -61,14 +100,19 @@ async function loadPatch(patch) {
 function renderPicker() {
   const champions = state.data?.champions || [];
   const selected = [...state.selected].sort((a, b) => a.localeCompare(b));
-  el("candidate-count").textContent = `${selected.length} / ${champions.length}`;
+  const forced = [...state.forced].sort((a, b) => a.localeCompare(b));
+  const threshold = minimumPickrate();
+  const eligibleCount = threshold == null ? 0 : eligibleCandidates().length;
+  el("candidate-count").textContent = threshold > 0
+    ? `${eligibleCount} eligible · ${selected.length} selected`
+    : `${selected.length} / ${champions.length}`;
 
   el("selected-champions").innerHTML = selected.length
     ? selected.map((champion) => `
       <div class="selected-chip">
         ${iconHtml(champion)}
         <span>${escapeHtml(champion)}</span>
-        <button class="chip-remove" type="button" data-remove="${escapeHtml(champion)}" aria-label="Remove ${escapeHtml(champion)}">×</button>
+        <button class="chip-remove" type="button" data-remove="${escapeHtml(champion)}" aria-label="Remove ${escapeHtml(champion)}">&times;</button>
       </div>`).join("")
     : `<span class="selected-empty">No champions selected.</span>`;
 
@@ -78,13 +122,28 @@ function renderPicker() {
   );
   el("available-champions").innerHTML = available.length
     ? available.map((champion) => `
-      <div class="available-row">
+      <div class="available-row" role="button" tabindex="0" data-add="${escapeHtml(champion.name)}" aria-label="Add ${escapeHtml(champion.name)}">
         ${iconHtml(champion.name)}
         <span class="available-name">${escapeHtml(champion.name)}</span>
         <span class="available-stat">${pct(champion.pickrate)}</span>
-        <button class="add-button" type="button" data-add="${escapeHtml(champion.name)}" aria-label="Add ${escapeHtml(champion.name)}">+</button>
+        <span class="add-button" aria-hidden="true">+</span>
       </div>`).join("")
-    : `<div class="selected-empty">No matching champions available.</div>`;
+    : `<div class="selected-empty">${query ? "No excluded champions match your search." : "Every champion is currently included."}</div>`;
+
+  const forceable = selected.filter((champion) => !state.forced.has(champion));
+  el("force-champion-select").innerHTML = forceable.length
+    ? forceable.map((champion) => `<option value="${escapeHtml(champion)}">${escapeHtml(champion)}</option>`).join("")
+    : `<option value="">No available champions</option>`;
+  el("force-champion-add").disabled = !forceable.length;
+  el("forced-count").textContent = forced.length;
+  el("forced-champions").innerHTML = forced.length
+    ? forced.map((champion) => `
+      <div class="selected-chip forced-chip">
+        ${iconHtml(champion)}
+        <span>${escapeHtml(champion)}</span>
+        <button class="chip-remove" type="button" data-unforce="${escapeHtml(champion)}" aria-label="Make ${escapeHtml(champion)} optional">&times;</button>
+      </div>`).join("")
+    : `<span class="selected-empty">No required champions.</span>`;
 }
 
 function resetResults() {
@@ -105,43 +164,15 @@ function setStatus(message, type = "") {
 }
 
 function buildLookups() {
-  const matchup = new Map();
-  const matchupGames = new Map();
-  for (const row of state.data.matchups) {
-    const key = `${row.champion}\u0000${row.enemy}`;
-    matchup.set(key, row.winrate);
-    matchupGames.set(key, row.games);
-  }
-  const frequencies = state.data.frequencies.filter((row) => Number.isFinite(row.frequency));
-  return { matchup, matchupGames, frequencies };
+  return RobustScoring.buildLookups(state.data, state.estimator);
 }
 
 function scoreChampion(champion, lookups) {
-  let weighted = 0;
-  let mass = 0;
-  for (const enemy of lookups.frequencies) {
-    if (champion === enemy.enemy) continue;
-    const value = lookups.matchup.get(`${champion}\u0000${enemy.enemy}`);
-    if (value == null) continue;
-    weighted += enemy.frequency * value;
-    mass += enemy.frequency;
-  }
-  return mass > 0 ? weighted / mass : null;
+  return RobustScoring.scorePool([champion], lookups, state.manifest.scoring_defaults).score;
 }
 
 function scorePool(pool, lookups) {
-  let weighted = 0;
-  let mass = 0;
-  for (const enemy of lookups.frequencies) {
-    const values = pool
-      .filter((champion) => champion !== enemy.enemy)
-      .map((champion) => lookups.matchup.get(`${champion}\u0000${enemy.enemy}`))
-      .filter((value) => value != null);
-    if (!values.length) continue;
-    weighted += enemy.frequency * Math.max(...values);
-    mass += enemy.frequency;
-  }
-  return mass > 0 ? weighted / mass : null;
+  return RobustScoring.scorePool(pool, lookups, state.manifest.scoring_defaults).score;
 }
 
 function combinations(items, size) {
@@ -170,9 +201,16 @@ function chooseCount(n, k) {
   return Math.round(result);
 }
 
-function topPoolsExact(candidates, poolSize, lookups, topN = 5) {
+function completePool(forced, optional) {
+  return [...forced, ...optional].sort((a, b) => a.localeCompare(b));
+}
+
+function topPoolsExact(candidates, poolSize, forced, lookups, topN = 5) {
+  const optional = candidates.filter((champion) => !forced.includes(champion));
+  const optionalSize = poolSize - forced.length;
   const best = [];
-  for (const pool of combinations(candidates, poolSize)) {
+  for (const complement of combinations(optional, optionalSize)) {
+    const pool = completePool(forced, complement);
     const score = scorePool(pool, lookups);
     if (score == null) continue;
     best.push({ pool, score, label: pool.join(", ") });
@@ -180,41 +218,48 @@ function topPoolsExact(candidates, poolSize, lookups, topN = 5) {
   return best.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label)).slice(0, topN);
 }
 
-function topPoolsBeam(candidates, poolSize, lookups, topN = 5) {
+function topPoolsBeam(candidates, poolSize, forced, lookups, topN = 5) {
+  const optional = candidates.filter((champion) => !forced.includes(champion));
+  const optionalSize = poolSize - forced.length;
   const beamWidth = Math.max(1000, topN * 10);
   let beam = [[]];
-  for (let depth = 0; depth < poolSize; depth += 1) {
+  for (let depth = 0; depth < optionalSize; depth += 1) {
     const expanded = [];
     for (const partial of beam) {
-      const start = partial.length ? candidates.indexOf(partial.at(-1)) + 1 : 0;
-      for (let index = start; index < candidates.length; index += 1) {
-        const pool = [...partial, candidates[index]];
+      const start = partial.length ? optional.indexOf(partial.at(-1)) + 1 : 0;
+      for (let index = start; index < optional.length; index += 1) {
+        const complement = [...partial, optional[index]];
+        const pool = completePool(forced, complement);
         const score = scorePool(pool, lookups);
-        if (score != null) expanded.push({ pool, score, label: pool.join(", ") });
+        if (score != null) expanded.push({ complement, pool, score, label: pool.join(", ") });
       }
     }
     expanded.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
-    beam = expanded.slice(0, beamWidth).map((item) => item.pool);
+    beam = expanded.slice(0, beamWidth).map((item) => item.complement);
   }
   return beam
-    .map((pool) => ({ pool, score: scorePool(pool, lookups), label: pool.join(", ") }))
+    .map((complement) => {
+      const pool = completePool(forced, complement);
+      return { pool, score: scorePool(pool, lookups), label: pool.join(", ") };
+    })
     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label))
     .slice(0, topN);
 }
 
-function buildResult(candidates, poolSize) {
+function buildResult(candidates, poolSize, forced) {
   const lookups = buildLookups();
   const blindScores = candidates
     .map((champion) => ({ champion, score: scoreChampion(champion, lookups) }))
     .filter((row) => row.score != null)
     .sort((a, b) => b.score - a.score || a.champion.localeCompare(b.champion));
-  const count = chooseCount(candidates.length, poolSize);
+  const count = chooseCount(candidates.length - forced.length, poolSize - forced.length);
   const topPools = count <= 250000
-    ? topPoolsExact(candidates, poolSize, lookups)
-    : topPoolsBeam(candidates, poolSize, lookups);
+    ? topPoolsExact(candidates, poolSize, forced, lookups)
+    : topPoolsBeam(candidates, poolSize, forced, lookups);
   if (!topPools.length || !blindScores.length) throw new Error("No scorable pools could be generated.");
 
   const bestPool = topPools[0].pool;
+  const bestScoreResult = RobustScoring.scorePool(bestPool, lookups, state.manifest.scoring_defaults);
   const counterRows = lookups.frequencies.map((enemy) => {
     const values = bestPool.map((champion) => ({
       champion,
@@ -233,6 +278,25 @@ function buildResult(candidates, poolSize) {
   }
   const coveredMass = [...responsibility.values()].reduce((sum, value) => sum + value, 0);
 
+  const appearances = new Map();
+  for (const entry of topPools) {
+    for (const champion of entry.pool) appearances.set(champion, (appearances.get(champion) || 0) + 1);
+  }
+  const poolStability = [...appearances].map(([champion, count]) => ({
+    champion,
+    count,
+    share: count / topPools.length,
+  })).sort((a, b) => b.count - a.count || a.champion.localeCompare(b.champion));
+
+  const hardestMatchups = counterRows.map((row) => {
+    const best = [...row.values]
+      .filter((item) => item.value != null)
+      .sort((a, b) => b.value - a.value || a.champion.localeCompare(b.champion))[0];
+    return best ? { enemy: row.enemy, frequency: row.frequency, champion: best.champion, value: best.value } : null;
+  }).filter(Boolean)
+    .sort((a, b) => a.value - b.value || b.frequency - a.frequency || a.enemy.localeCompare(b.enemy))
+    .slice(0, 8);
+
   const skipped = [];
   let removedMass = 0;
   for (const row of counterRows) {
@@ -249,34 +313,39 @@ function buildResult(candidates, poolSize) {
   return {
     lookups,
     candidates,
+    forced,
     poolSize,
     blindScores,
     topPools,
     bestPool,
     bestScore: topPools[0].score,
+    bestScoreResult,
+    epsilonPools: topPools.filter((row) => topPools[0].score - row.score <= 0.001 + 1e-15),
     bestBlind: blindScores[0],
     counterRows,
+    poolStability,
+    hardestMatchups,
     responsibility: [...responsibility].map(([champion, mass]) => ({
       champion,
       mass,
       share: coveredMass ? mass / coveredMass : 0,
     })).sort((a, b) => b.share - a.share || a.champion.localeCompare(b.champion)),
     exclusions: { skipped, removedMass },
-    searchMethod: count <= 250000 ? `Exact search, ${count.toLocaleString()} pools` : `Beam search, ${count.toLocaleString()} possible pools`,
+    searchMethod: count <= 250000 ? `Exact search, ${count.toLocaleString()} pools` : `Approximate beam search, ${count.toLocaleString()} possible pools`,
   };
 }
 
 function colorForWinrate(value) {
   if (value == null) return "#20252c";
-  const distance = Math.min(Math.abs(value - 0.5) / 0.08, 1);
+  const distance = Math.min(Math.abs(value - 0.5) / 0.12, 1);
   if (value < 0.5) {
-    const light = 31 + (1 - distance) * 6;
-    const saturation = 28 + distance * 14;
-    return `hsl(4 ${saturation}% ${light}%)`;
+    const light = 28 + (1 - distance) * 8;
+    const saturation = 22 + distance * 24;
+    return `hsl(7 ${saturation}% ${light}%)`;
   }
-  const light = 29 + (1 - distance) * 8;
-  const saturation = 26 + distance * 20;
-  return `hsl(137 ${saturation}% ${light}%)`;
+  const light = 27 + (1 - distance) * 9;
+  const saturation = 20 + distance * 28;
+  return `hsl(126 ${saturation}% ${light}%)`;
 }
 
 function renderResult() {
@@ -287,13 +356,18 @@ function renderResult() {
   el("best-blind").textContent = result.bestBlind.champion;
   el("blind-score").textContent = pct(result.bestBlind.score);
   el("result-patch").textContent = state.patch;
-  el("result-candidates").textContent = result.candidates.length;
-  setStatus(result.searchMethod, "success");
+  el("result-rank").textContent = state.data.rank_label || state.rank;
+  el("result-candidates").textContent = result.forced.length
+    ? `${result.candidates.length} (${result.forced.length} required)`
+    : result.candidates.length;
+  el("result-coverage").textContent = `${pct(result.bestScoreResult.direct_coverage, 1)} / ${pct(result.bestScoreResult.imputed_coverage, 1)} / ${pct(result.bestScoreResult.fallback_coverage, 1)}`;
+  el("result-estimator").textContent = `${state.estimator.toUpperCase()} (α=${state.data.estimator.eb_alpha})`;
+  setStatus(`${result.searchMethod}; ${result.epsilonPools.length} pool(s) in the 0.10-point tier`, "success");
 
   el("best-pool").innerHTML = result.bestPool.map((champion) => `
     <div class="pool-item">
       ${iconHtml(champion)}
-      <div><strong>${escapeHtml(champion)}</strong><span>${pct(scoreChampion(champion, result.lookups))} blind score</span></div>
+      <div><strong>${escapeHtml(champion)}${result.forced.includes(champion) ? ` <small class="required-label">required</small>` : ""}</strong><span>${pct(scoreChampion(champion, result.lookups))} blind score</span></div>
     </div>`).join("");
 
   el("top-pools-body").innerHTML = result.topPools.map((pool, index) => {
@@ -304,10 +378,39 @@ function renderResult() {
   }).join("");
 
   renderExclusions();
+  renderPoolStability();
   renderMatrix();
+  renderHardestMatchups();
   renderResponsibility();
   renderDiagnosticSelect();
   renderDiagnostics();
+}
+
+function renderPoolStability() {
+  const total = state.result.topPools.length;
+  el("pool-stability-chart").innerHTML = state.result.poolStability.map((row) => `
+    <div class="bar-row" title="${escapeHtml(row.champion)} appears in ${row.count} of the top ${total} pools">
+      <div class="bar-label">${iconHtml(row.champion)}<span>${escapeHtml(row.champion)}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${row.share * 100}%"></div></div>
+      <div class="bar-value">${row.count}/${total}</div>
+    </div>`).join("");
+}
+
+function renderHardestMatchups() {
+  const min = 0.35;
+  const max = 0.65;
+  el("hardest-matchups-chart").innerHTML = state.result.hardestMatchups.map((row) => {
+    const position = Math.max(0, Math.min(100, (row.value - min) / (max - min) * 100));
+    const tone = row.value < 0.5 ? "weak" : row.value < 0.52 ? "even" : "strong";
+    const label = `${row.enemy}: ${row.champion} is the best answer at ${pct(row.value, 1)}`;
+    return `
+      <div class="gap-row" title="${escapeHtml(label)}">
+        <div class="gap-enemy">${iconHtml(row.enemy)}<span>${escapeHtml(row.enemy)}<small>${pct(row.frequency, 1)} of field</small></span></div>
+        <div class="gap-answer"><span>covered by</span>${iconHtml(row.champion)}<strong>${escapeHtml(row.champion)}</strong></div>
+        <div class="gap-track" aria-label="${escapeHtml(label)}"><i></i><b class="${tone}" style="left:${position}%"></b></div>
+        <div class="gap-value">${pct(row.value, 1)}</div>
+      </div>`;
+  }).join("");
 }
 
 function renderExclusions() {
@@ -348,7 +451,7 @@ function renderMatrix() {
       ${row.values.map((item) => {
         const best = row.best.has(item.champion);
         const title = `${row.enemy} vs ${item.champion}: ${pct(item.value)}${best ? ", best option" : ""}`;
-        return `<div class="matchup-cell${best ? " best" : ""}${item.value == null ? " missing" : ""}" style="background:${colorForWinrate(item.value)}" title="${escapeHtml(title)}">${item.value == null ? "—" : pct(item.value, 1)}</div>`;
+        return `<div class="matchup-cell${best ? " best" : ""}${item.value == null ? " missing" : ""}" style="background:${colorForWinrate(item.value)}" title="${escapeHtml(title)}">${item.value == null ? "&mdash;" : pct(item.value, 1)}</div>`;
       }).join("")}
     </div>`).join("");
   el("counterpick-matrix").innerHTML = `<div class="matrix-horizontal-scroll">${header}<div class="matrix-body">${body}</div></div>`;
@@ -456,53 +559,106 @@ function renderProfile(champion, contributions) {
 }
 
 async function runOptimizer() {
-  const candidates = [...state.selected].sort((a, b) => a.localeCompare(b));
+  const threshold = minimumPickrate();
+  if (threshold == null) return setRunStatus("Minimum pick rate must be zero or higher.", true);
+  const candidates = eligibleCandidates().sort((a, b) => a.localeCompare(b));
+  const forced = [...state.forced].sort((a, b) => a.localeCompare(b));
   const poolSize = Number(el("pool-size").value);
-  if (!candidates.length) return setRunStatus("Select at least one candidate champion.", true);
+  if (!state.selected.size) return setRunStatus("Select at least one candidate champion.", true);
+  if (!candidates.length) return setRunStatus("No selected champions meet the minimum pick-rate filter.", true);
   if (!Number.isInteger(poolSize) || poolSize < 1) return setRunStatus("Pool size must be a positive integer.", true);
-  if (poolSize > candidates.length) return setRunStatus(`Pool size ${poolSize} is larger than the ${candidates.length} selected candidates.`, true);
+  if (poolSize > candidates.length) return setRunStatus(`Pool size ${poolSize} is larger than the ${candidates.length} eligible candidates.`, true);
+  if (forced.length > poolSize) return setRunStatus(`Pool size ${poolSize} cannot include all ${forced.length} required champions.`, true);
 
   const button = el("run-optimizer");
   button.disabled = true;
-  button.textContent = "Optimizing...";
+  button.innerHTML = "<span>Optimizing...</span>";
   setRunStatus("");
   setStatus("Optimizing...", "busy");
   await new Promise((resolve) => setTimeout(resolve, 20));
   try {
-    state.result = buildResult(candidates, poolSize);
+    state.result = buildResult(candidates, poolSize, forced);
     renderResult();
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      el("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } catch (error) {
     setRunStatus(`Optimizer could not run: ${error.message}`, true);
     setStatus("Error");
   } finally {
     button.disabled = false;
-    button.textContent = "Run optimizer";
+    button.innerHTML = "<span>Optimize pool</span>";
   }
 }
 
-el("patch-select").addEventListener("change", (event) => loadPatch(event.target.value));
+el("patch-select").addEventListener("change", (event) => {
+  const patch = event.target.value;
+  const rank = renderRankOptions(patch);
+  loadDataset(patch, rank);
+});
+el("rank-select").addEventListener("change", (event) => {
+  loadDataset(el("patch-select").value, event.target.value);
+});
 el("include-all").addEventListener("click", () => {
   state.selected = new Set(state.data.champions.map((champion) => champion.name));
   renderPicker();
 });
 el("exclude-all").addEventListener("click", () => {
   state.selected.clear();
+  state.forced.clear();
   renderPicker();
 });
+el("minimum-pickrate").addEventListener("input", renderPicker);
 el("champion-search").addEventListener("input", (event) => {
   state.search = event.target.value;
   renderPicker();
+});
+el("champion-search").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  const query = state.search.trim().toLowerCase();
+  const match = state.data.champions.find((champion) =>
+    !state.selected.has(champion.name) && champion.name.toLowerCase().includes(query)
+  );
+  if (!match) return;
+  state.selected.add(match.name);
+  state.search = "";
+  event.currentTarget.value = "";
+  renderPicker();
+});
+el("pool-size").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") runOptimizer();
 });
 el("selected-champions").addEventListener("click", (event) => {
   const button = event.target.closest("[data-remove]");
   if (!button) return;
   state.selected.delete(button.dataset.remove);
+  state.forced.delete(button.dataset.remove);
   renderPicker();
 });
 el("available-champions").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-add]");
+  const row = event.target.closest(".available-row[data-add]");
+  if (!row) return;
+  state.selected.add(row.dataset.add);
+  renderPicker();
+});
+el("force-champion-add").addEventListener("click", () => {
+  const champion = el("force-champion-select").value;
+  if (!champion) return;
+  state.forced.add(champion);
+  renderPicker();
+});
+el("forced-champions").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-unforce]");
   if (!button) return;
-  state.selected.add(button.dataset.add);
+  state.forced.delete(button.dataset.unforce);
+  renderPicker();
+});
+el("available-champions").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const row = event.target.closest(".available-row[data-add]");
+  if (!row) return;
+  event.preventDefault();
+  state.selected.add(row.dataset.add);
   renderPicker();
 });
 el("run-optimizer").addEventListener("click", runOptimizer);
@@ -516,4 +672,15 @@ el("exclusion-toggle").addEventListener("click", () => {
   el("exclusion-toggle").setAttribute("aria-expanded", String(opening));
 });
 
-loadPatch(PATCHES.at(-1));
+async function initialize() {
+  const response = await fetch("data/manifest.json");
+  if (!response.ok) throw new Error(`Manifest returned ${response.status}`);
+  state.manifest = await response.json();
+  state.estimator = state.manifest.default_estimator;
+  const select = el("patch-select");
+  select.innerHTML = state.manifest.available_patches.map((patch) => `<option value="${patch}">${patch}</option>`).join("");
+  select.value = state.manifest.default_patch;
+  const rank = renderRankOptions(state.manifest.default_patch, state.manifest.default_rank);
+  await loadDataset(state.manifest.default_patch, rank);
+}
+initialize().catch((error) => setRunStatus(`Could not initialize model artifacts: ${error.message}`, true));

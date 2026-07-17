@@ -3,84 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Patch-based League of Legends midlane champion pool optimizer.">
-  <title>LoL Mid Pool Optimizer</title>
+  <meta name="description" content="Find a resilient League of Legends midlane champion pool using patch-specific matchup data.">
+  <meta name="theme-color" content="#080d14">
+  <title>Midcraft - Champion Pool Optimizer</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="Optimizer setup">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-mark" aria-hidden="true"><span>M</span></div>
         <div>
-          <strong>Mid Pool Optimizer</strong>
-          <span>Patch matchup analysis</span>
+          <strong>Midcraft</strong>
+          <span>Midlane pool optimizer</span>
         </div>
       </div>
 
-      <div class="control-row">
-        <label for="patch-select">Patch</label>
-        <select id="patch-select">
-          <option>16.05</option>
-          <option>16.06</option>
-          <option selected>16.07</option>
-        </select>
-      </div>
-      <div class="control-row">
-        <label for="pool-size">Pool size</label>
-        <input id="pool-size" type="number" min="1" max="10" value="3">
+      <div class="control-grid">
+        <div class="control-field">
+          <label for="patch-select">Patch</label>
+          <select id="patch-select"></select>
+        </div>
+        <div class="control-field">
+          <label for="rank-select">Rank</label>
+          <select id="rank-select"></select>
+        </div>
+        <div class="control-field">
+          <label for="pool-size">Pool size</label>
+          <input id="pool-size" type="number" min="1" max="10" value="3">
+        </div>
+        <div class="control-field">
+          <label for="minimum-pickrate">Min pick rate</label>
+          <div class="input-suffix">
+            <input id="minimum-pickrate" type="number" min="0" max="100" step="0.1" value="0">
+            <span>%</span>
+          </div>
+        </div>
       </div>
 
       <section class="picker" aria-labelledby="candidate-heading">
         <div class="section-heading">
-          <label id="candidate-heading">Candidate champions</label>
+          <label id="candidate-heading">Candidate roster</label>
           <span id="candidate-count">0 / 0</span>
         </div>
         <div class="quick-actions">
-          <button id="include-all" class="button button-secondary" type="button">Include all</button>
-          <button id="exclude-all" class="button button-secondary" type="button">Exclude all</button>
+          <button id="include-all" class="button button-secondary" type="button">Select all</button>
+          <button id="exclude-all" class="button button-secondary" type="button">Clear</button>
         </div>
         <div id="selected-champions" class="selected-list" aria-live="polite"></div>
-        <input id="champion-search" class="search-input" type="search" placeholder="type to add..." autocomplete="off">
+        <input id="champion-search" class="search-input" type="search" placeholder="Search excluded champions..." autocomplete="off">
         <div id="available-champions" class="available-list"></div>
+      </section>
+
+      <section class="forced-picker" aria-labelledby="forced-heading">
+        <div class="section-heading">
+          <label id="forced-heading" for="force-champion-select">Must include</label>
+          <span id="forced-count">0</span>
+        </div>
+        <div class="force-add-row">
+          <select id="force-champion-select" aria-label="Champion to include"></select>
+          <button id="force-champion-add" class="button button-secondary" type="button">Add</button>
+        </div>
+        <div id="forced-champions" class="selected-list forced-list" aria-live="polite"></div>
       </section>
 
       <label class="toggle-row">
         <input id="advanced-toggle" type="checkbox">
         <span>Show advanced diagnostics</span>
       </label>
-      <button id="run-optimizer" class="button button-primary" type="button">Run optimizer</button>
+      <button id="run-optimizer" class="button button-primary" type="button"><span>Optimize pool</span></button>
       <p id="run-status" class="run-status" role="status"></p>
+      <p class="sidebar-footnote">Uses patch-weighted matchup data</p>
     </aside>
 
     <main class="main-content">
       <header class="page-header">
         <div>
-          <h1>LoL Midlane Champion Pool Optimizer</h1>
-          <p>Build a candidate set, optimize it, then inspect which matchups carry the recommendation.</p>
+          <h1>Champion pool optimizer</h1>
+          <p>Compare midlane champion pools against patch-specific matchup data.</p>
         </div>
         <span id="search-badge" class="status-badge">Ready</span>
       </header>
 
       <section id="empty-state" class="empty-state">
-        <h2>Choose a pool size and run the optimizer</h2>
-        <p>The initial candidate set includes every midlane champion available for the selected patch.</p>
+        <div class="empty-state-mark" aria-hidden="true">M</div>
+        <div>
+          <h2>No results yet</h2>
+          <p>Choose a pool size and candidate roster, then run the optimizer. All available champions are selected by default.</p>
+        </div>
       </section>
 
       <div id="results" hidden>
         <section class="summary-strip" aria-label="Optimization summary">
-          <div><span>Best pool score</span><strong id="best-score"></strong></div>
+            <div><span>Model score</span><strong id="best-score"></strong></div>
           <div><span>Best blind pick</span><strong id="best-blind"></strong></div>
           <div><span>Blind score</span><strong id="blind-score"></strong></div>
           <div><span>Patch</span><strong id="result-patch"></strong></div>
+          <div><span>Rank</span><strong id="result-rank"></strong></div>
           <div><span>Candidates</span><strong id="result-candidates"></strong></div>
+          <div><span>Coverage D/I/F</span><strong id="result-coverage"></strong></div>
+          <div><span>Estimator</span><strong id="result-estimator"></strong></div>
         </section>
 
         <section class="content-section">
           <div class="section-title-row">
             <div>
-              <h2>Best Pool</h2>
-              <p>The highest-scoring combination from the selected candidates.</p>
+              <h2>Recommended pool</h2>
+              <p>The strongest combined coverage from your selected roster.</p>
             </div>
           </div>
           <div id="best-pool" class="best-pool"></div>
@@ -100,7 +130,7 @@
         <section class="content-section">
           <div class="section-title-row">
             <div>
-              <h2>Top 5 Pools</h2>
+              <h2>Closest alternatives</h2>
               <p>The best few pools often have similar scores, so small differences should be interpreted cautiously.</p>
             </div>
           </div>
@@ -115,7 +145,17 @@
         <section class="content-section">
           <div class="section-title-row">
             <div>
-              <h2>Counterpick Matrix</h2>
+              <h2>Pool stability</h2>
+              <p>How often each champion appears across the five strongest pool combinations.</p>
+            </div>
+          </div>
+          <div id="pool-stability-chart" class="bar-chart"></div>
+        </section>
+
+        <section class="content-section">
+          <div class="section-title-row">
+            <div>
+              <h2>Matchup coverage</h2>
               <p>Rows are enemy champions. Columns are champions in the selected pool.</p>
             </div>
             <div class="legend" aria-label="Matchup strength legend">
@@ -130,7 +170,18 @@
         <section class="content-section">
           <div class="section-title-row">
             <div>
-              <h2>Pool Responsibility</h2>
+              <h2>Hardest matchups</h2>
+              <p>The weakest best answer in your recommended pool, with the champion covering it.</p>
+            </div>
+          </div>
+          <div class="gap-axis" aria-hidden="true"><span>35%</span><span>50%</span><span>65%</span></div>
+          <div id="hardest-matchups-chart" class="gap-chart"></div>
+        </section>
+
+        <section class="content-section">
+          <div class="section-title-row">
+            <div>
+              <h2>Who carries the pool?</h2>
               <p>Weighted share of the enemy population where each champion is the pool's best answer.</p>
             </div>
           </div>
@@ -156,6 +207,7 @@
       </div>
     </main>
   </div>
-  <script src="app.js"></script>
+    <script src="scoring.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
