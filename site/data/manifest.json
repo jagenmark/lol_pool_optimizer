@@ -134,8 +134,8 @@
     "minimum_direct_coverage": 0.0,
     "legacy_skip_and_renormalize": false
   },
-  "generated_at": "2026-07-16T17:29:48.971822+00:00",
-  "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335",
+  "generated_at": "2026-07-17T11:10:42.259147+00:00",
+  "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb",
   "sources": {
     "16.05": {
       "plat_plus": {
@@ -154,7 +154,7 @@
           }
         ],
         "frequency_method": "prepared_enemy_frequency_file",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.06": {
@@ -170,7 +170,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.07": {
@@ -186,7 +186,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "emerald_plus": {
         "files": [
@@ -200,7 +200,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.10": {
@@ -216,7 +216,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "emerald_plus": {
         "files": [
@@ -230,7 +230,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "diamond_plus": {
         "files": [
@@ -244,7 +244,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "master_plus": {
         "files": [
@@ -258,7 +258,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.11": {
@@ -274,7 +274,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "emerald_plus": {
         "files": [
@@ -288,7 +288,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "diamond_plus": {
         "files": [
@@ -302,7 +302,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "master_plus": {
         "files": [
@@ -316,7 +316,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.12": {
@@ -332,7 +332,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "diamond_plus": {
         "files": [
@@ -346,7 +346,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "master_plus": {
         "files": [
@@ -360,7 +360,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     },
     "16.13": {
@@ -376,7 +376,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "diamond_plus": {
         "files": [
@@ -390,7 +390,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       },
       "master_plus": {
         "files": [
@@ -404,7 +404,7 @@
           }
         ],
         "frequency_method": "normalized_champion_pickrates",
-        "git_commit": "a8231414d9b6e608a485914b12835fdba48cf335"
+        "git_commit": "1fe47159349ccaf689b75a340cfbb6c4a1c38deb"
       }
     }
   }
